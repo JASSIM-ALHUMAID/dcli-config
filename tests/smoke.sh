@@ -220,10 +220,10 @@ else
 fi
 
 # ── registry: the shell list is a data file ────────────────────────────────
-EXPECTED_SHELLS="caelestia ambxst dms noctalia end4 end4pc omarchy xenon glyph ryoku"
+EXPECTED_SHELLS="caelestia cykler ambxst dms noctalia end4 end4pc omarchy xenon glyph ryoku"
 got=$(bash -c '. "'"$REPO_DIR"'/scripts/lib/shell-common.sh" && echo "${KNOWN[*]}"')
 if [ "$got" = "$EXPECTED_SHELLS" ]; then
-    ok "registry: parses to 10 names in order"
+    ok "registry: parses to 11 names in order"
 else
     bad "registry: want '$EXPECTED_SHELLS', got '$got'"
 fi
@@ -269,6 +269,16 @@ for name in $EXPECTED_SHELLS; do
         bad "lifecycle: $name lacks launch_$name or a MATCH_SPECS entry in switch-shell.sh"
     fi
 done
+
+# The two caelestia variants must never load each other's plugin: the fork's
+# ~/.local/lib/qt6/qml holds its own Caelestia and M3Shapes, which shadow the
+# packaged ones cykler needs. The 0/1 argument is the inherit flag.
+if grep -qx 'launch_caelestia() { launch_caelestia_variant caelestia 1; }' "$SWITCH" &&
+    grep -qx 'launch_cykler() { launch_caelestia_variant cykler 0; }' "$SWITCH"; then
+    ok "lifecycle: cykler launches without inheriting the fork's plugin path"
+else
+    bad "lifecycle: cykler/caelestia launch inherit flags drifted"
+fi
 
 # --dry-run must not touch anything: fixture HOME with every shell config
 # present, a pre-existing active.conf, and an empty runtime dir (no lock file).

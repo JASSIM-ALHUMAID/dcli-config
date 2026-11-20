@@ -14,6 +14,10 @@
 # Adding a shell here is necessary but not sufficient — see the "New shell"
 # checklist in docs/ARCHITECTURE.md.
 caelestia|~/.local/share/caelestia/hypr/hyprland.lua|caelestia.svg|Material You, softly glowing
+# cykler is the same Quickshell config name as caelestia (see the variant swap in
+# scripts/lib/shell-common.sh), so it shares caelestia's Hyprland config; only
+# one of the two is installed at a time.
+cykler|~/.local/share/caelestia/hypr/hyprland.lua|cykler.svg|caelestia's sibling fork, extras built in
 ambxst|~/.local/share/ambxst/hyprland.lua|ambxst.svg|Astal-built command deck
 dms|shells/dms/hyprland.lua|dms.svg|Dux Shell · the Dank lineage, reborn
 noctalia|shells/noctalia/hyprland.lua|noctalia.svg|A quiet night sky · native, Qt-free

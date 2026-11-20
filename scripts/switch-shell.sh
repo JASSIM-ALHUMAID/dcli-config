@@ -1,5 +1,5 @@
 #!/bin/bash
-# Switch between Hyprland shells: caelestia | ambxst | dms | noctalia | end4 | end4pc | omarchy | xenon
+# Switch between Hyprland shells: caelestia | cykler | ambxst | dms | noctalia | end4 | end4pc | omarchy | xenon | glyph | ryoku
 # Usage: switch-shell.sh [--dry-run] [shell]
 #   no argument = interactive fuzzel picker (falls back to usage text)
 #   --dry-run   = print the teardown/launch plan and the active.conf that would
@@ -179,6 +179,12 @@ declare -A MATCH_SPECS=(
   [caelestia]='-f qs -c caelestia
 -f caelestia shell
 -f caelestia resizer'
+  # cykler runs as the same Quickshell config name as caelestia (see the variant
+  # swap in lib/shell-common.sh): the same patterns match it, and only one of the
+  # two can ever run.
+  [cykler]='-f qs -c caelestia
+-f caelestia shell
+-f caelestia resizer'
   # AMBXst — /usr/local/bin/ambxst is now a Go daemon that supervises
   # children (`qs -p .../ambxst/shell.qml`, `axctl daemon`, `tail -f`
   # on the IPC pipe), so the main UI process must be matched by command
@@ -246,6 +252,8 @@ SHARED_MATCH_SPECS='-x swaync
 # cliphistService, wallpaper and lock — there is no kill/quit verb to call. It
 # is TERMed by command line.
 quit_caelestia() { command -v qs >/dev/null 2>&1 && qs -c caelestia kill 2>/dev/null; }
+# Same identity, same IPC verb — the CLI always talks to `qs -c caelestia`.
+quit_cykler() { quit_caelestia; }
 quit_dms() { command -v dms >/dev/null 2>&1 && dms kill 2>/dev/null; }
 quit_end4() { command -v qs >/dev/null 2>&1 && qs -c ii kill 2>/dev/null; }
 quit_end4pc() { command -v qs >/dev/null 2>&1 && qs -c end4-pC kill 2>/dev/null; }
@@ -264,17 +272,21 @@ quit_ryoku() { pgrep -A -x ryoku-shell >/dev/null 2>&1 && "$HOME/.local/bin/ryok
 # Settle wait between starting ambxst and re-asserting its monitor scale.
 AMBXST_MONITOR_SETTLE_SECS=1
 
-launch_caelestia() {
-  # The fork's QML needs its own Caelestia.Internal plugin (~/.local/lib):
-  # the packaged one in /usr/lib is older and lacks types like
-  # LogindManager, so the shell dies with "Failed to load configuration".
-  # hypr-user.lua exports these too, but hyprland only applies `env` at
-  # startup — set them here so a switch works without a relogin.
-  QML2_IMPORT_PATH="$HOME/.local/lib/qt6/qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}" \
-    CAELESTIA_LIB_DIR="$HOME/.local/lib/caelestia" \
-    caelestia shell -d &
+# Both caelestia and cykler are the config "caelestia" but need their OWN plugin
+# (the fork's has types the packaged one lacks; cykler's is built into its
+# prefix and must not see the fork's M3Shapes). hypr-user.lua exports the same
+# pair for a cold login — hyprland only applies `env` at startup, so a switch
+# without a relogin needs it here.
+#   <name> <inherit QML2_IMPORT_PATH: 0|1>
+launch_caelestia_variant() {
+  local qml lib
+  read -r qml lib <<<"$(variant_env "$1")"
+  [ "$2" = 1 ] && qml="$qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+  QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" caelestia shell -d &
   disown
 }
+launch_caelestia() { launch_caelestia_variant caelestia 1; }
+launch_cykler() { launch_caelestia_variant cykler 0; }
 launch_ambxst() {
   # ambxst rewrites the monitor on startup; shells/ambxst/overrides.lua
   # puts it back at scale 1 on the next reload.
@@ -409,6 +421,12 @@ print_plan() {
   local shell line state
   echo "Dry run: switch $PREV_SHELL -> $SHELL_NAME (nothing touched)"
   echo "config: $SHELL_CONFIG"
+  if targets=$(variant_targets "$SHELL_NAME"); then
+    echo "caelestia identity:"
+    echo "  $CAELESTIA_QS_LINK -> ${targets%%|*}"
+    echo "  $CAELESTIA_CONF_LINK -> ${targets#*|}"
+    echo "  plugin: $(variant_env "$SHELL_NAME")"
+  fi
   echo
   echo "graceful quit (in order):"
   for shell in "${KNOWN[@]}"; do
@@ -454,6 +472,13 @@ if [ "$DRY_RUN" = 1 ]; then
   exit 0
 fi
 
+# A shell that shares the caelestia identity (cykler) must be installed before
+# anything is torn down, or the switch leaves the session with no shell.
+variant_installed "$SHELL_NAME" || {
+  echo "Error: $SHELL_NAME is not installed (run scripts/setup-$SHELL_NAME.sh)" >&2
+  exit 1
+}
+
 # ── Switch over ──────────────────────────────────────────────────────────────
 # Snapshot the OUTGOING shell before anything is torn down — its theming has to
 # be captured while it is still the live one. Skipped when the target is already
@@ -463,6 +488,15 @@ if [ "$PREV_SHELL" != "$SHELL_NAME" ]; then
 fi
 
 kill_all_shells
+
+# Retarget the caelestia identity at the incoming shell before the reload, so
+# hyprland.lua reads the incoming hypr-vars.lua/hypr-user.lua. No-op for every
+# other shell. The teardown already ran: retargeting under a live quickshell
+# would trip its config file watcher.
+activate_shell_variant "$SHELL_NAME" || {
+  echo "!! could not activate $SHELL_NAME — recover with: switch-shell.sh ${PREV_SHELL:-caelestia}" >&2
+  exit 1
+}
 
 # Point active.conf at the chosen shell (read by ~/.config/hypr/hyprland.lua)
 printf '# Written by switch-shell.sh — do not edit by hand\n%s\n' "$SHELL_NAME" >"$ACTIVE"
