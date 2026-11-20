@@ -117,3 +117,87 @@ current_shell() {
         sed 's/^source[[:space:]]*=[[:space:]]*//; s/.*shells\///; s/\.conf.*//; s/\.lua.*//; s/[[:space:]]*$//')
     echo "${src:-none}"
 }
+
+# ── caelestia / cykler: one identity, two installs ───────────────────────────
+# cykler-caelestia is a sibling fork of caelestia-dots/shell: same Quickshell
+# config name ("caelestia"), same Caelestia QML module, same ~/.config/caelestia
+# and ~/.local/state/caelestia. Only one can be installed at a time, so the
+# identity is SWAPPED, not duplicated — two links retargeted by switch-shell.sh.
+# Every other shell leaves the pair exactly where it is.
+CAELESTIA_QS_LINK="$HOME/.config/quickshell/caelestia"
+CAELESTIA_CONF_LINK="$HOME/.config/caelestia"
+CAELESTIA_FORK_QML="$HOME/.local/share/caelestia-fork/quickshell/caelestia"
+CAELESTIA_FORK_CONF="$HOME/Projects/shell/real/caelestia-configs"
+CYKLER_PREFIX="$HOME/.local/share/cykler-caelestia/prefix"
+CYKLER_QML="$CYKLER_PREFIX/etc/xdg/quickshell/caelestia"
+CYKLER_CONF="$HOME/.local/share/cykler-caelestia/config"
+
+# variant_targets <name> — "<qml dir>|<config dir>" for a shell that shares the
+# caelestia identity; returns 1 for every other shell.
+variant_targets() {
+    case "$1" in
+    caelestia) echo "$CAELESTIA_FORK_QML|$CAELESTIA_FORK_CONF" ;;
+    cykler) echo "$CYKLER_QML|$CYKLER_CONF" ;;
+    *) return 1 ;;
+    esac
+}
+
+# variant_env <name> — "<QML2_IMPORT_PATH> <CAELESTIA_LIB_DIR>" for the plugin
+# that belongs to that variant. The fork's plugin lives in ~/.local/lib and its
+# M3Shapes shadows the packaged one, so cykler must see only its own prefix.
+variant_env() {
+    case "$1" in
+    caelestia) echo "$HOME/.local/lib/qt6/qml $HOME/.local/lib/caelestia" ;;
+    cykler) echo "$CYKLER_PREFIX/lib/qt6/qml $CYKLER_PREFIX/lib/caelestia" ;;
+    *) return 1 ;;
+    esac
+}
+
+# variant_installed <name> — whether the variant's two directories exist. True
+# for every shell that does not share the identity.
+variant_installed() {
+    local targets
+    targets=$(variant_targets "$1") || return 0
+    [ -d "${targets%%|*}" ] && [ -d "${targets#*|}" ]
+}
+
+# activate_shell_variant <name> — retarget the caelestia identity at <name>.
+# No-op for every other shell. Called by switch-shell.sh (after the teardown,
+# before the reload) and by setup-caelestia.sh / setup-cykler.sh.
+activate_shell_variant() {
+    local name="$1" targets qml conf aside
+    targets=$(variant_targets "$name") || return 0
+    qml=${targets%%|*}
+    conf=${targets#*|}
+
+    # The fork's own installers (devfiles/install-user.fish, scripts/sync-live.sh)
+    # rm -rf the link and copy a real directory into its place. That directory is
+    # the fork, freshly built: park it instead of deleting it, then re-link.
+    if [ -d "$CAELESTIA_QS_LINK" ] && [ ! -L "$CAELESTIA_QS_LINK" ]; then
+        if [ -e "$CAELESTIA_FORK_QML" ]; then
+            aside="$CAELESTIA_FORK_QML.bak-$(date +%Y%m%d-%H%M%S)"
+            echo "!! $CAELESTIA_QS_LINK is a real directory — previous copy parked at $aside" >&2
+            mv "$CAELESTIA_FORK_QML" "$aside" || return 1
+        else
+            echo "!! $CAELESTIA_QS_LINK is a real directory — parking it at $CAELESTIA_FORK_QML" >&2
+        fi
+        mkdir -p "$(dirname "$CAELESTIA_FORK_QML")" || return 1
+        mv "$CAELESTIA_QS_LINK" "$CAELESTIA_FORK_QML" || return 1
+    fi
+
+    if [ ! -d "$qml" ] || [ ! -d "$conf" ]; then
+        echo "!! $name is not installed ($qml or $conf is missing) — run scripts/setup-$name.sh" >&2
+        return 1
+    fi
+    if [ -L "$CAELESTIA_QS_LINK" ] && [ -L "$CAELESTIA_CONF_LINK" ] &&
+        [ "$(readlink -f "$CAELESTIA_QS_LINK")" = "$(readlink -f "$qml")" ] &&
+        [ "$(readlink -f "$CAELESTIA_CONF_LINK")" = "$(readlink -f "$conf")" ]; then
+        echo ":: caelestia identity already on $name"
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$CAELESTIA_QS_LINK")" "$(dirname "$CAELESTIA_CONF_LINK")" || return 1
+    ln -sfn "$qml" "$CAELESTIA_QS_LINK" || return 1
+    ln -sfn "$conf" "$CAELESTIA_CONF_LINK" || return 1
+    echo ":: caelestia identity -> $name"
+}

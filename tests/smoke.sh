@@ -136,6 +136,89 @@ expect_current_shell "comments-only file" \
 # nothing active" "none"
 expect_current_shell "missing file" MISSING "none"
 
+# ── lib: caelestia / cykler variant swap ────────────────────────────────────
+# Both run as the Quickshell config "caelestia", so the identity is swapped, not
+# duplicated. Fixture HOME: nothing real is touched.
+vfx="$fixture_home/variant"
+fork_qml="$vfx/.local/share/caelestia-fork/quickshell/caelestia"
+fork_conf="$vfx/Projects/shell/real/caelestia-configs"
+cykler_qml="$vfx/.local/share/cykler-caelestia/prefix/etc/xdg/quickshell/caelestia"
+cykler_conf="$vfx/.local/share/cykler-caelestia/config"
+mkdir -p "$fork_conf" "$cykler_qml" "$cykler_conf" "$vfx/.config/quickshell/caelestia"
+: >"$cykler_qml/shell.qml"
+echo fork-install >"$vfx/.config/quickshell/caelestia/marker"
+
+# Every call re-sources the library so the path variables resolve off $vfx.
+variant_run() {
+    HOME="$vfx" bash -c \
+        '. "$1/scripts/lib/shell-common.sh" && activate_shell_variant "$2"' _ "$REPO_DIR" "$1" 2>/dev/null
+}
+variant_link() { readlink -f "$vfx/.config/quickshell/caelestia" 2>/dev/null; }
+variant_conf() { readlink -f "$vfx/.config/caelestia" 2>/dev/null; }
+
+if variant_run caelestia &&
+    [ -L "$vfx/.config/quickshell/caelestia" ] &&
+    [ "$(variant_link)" = "$fork_qml" ] &&
+    [ "$(variant_conf)" = "$fork_conf" ] &&
+    grep -qx fork-install "$fork_qml/marker"; then
+    ok "variant: caelestia parks the real QML dir and links the fork pair"
+else
+    bad "variant: caelestia did not park/link the fork pair"
+fi
+
+if variant_run cykler &&
+    [ "$(variant_link)" = "$cykler_qml" ] &&
+    [ "$(variant_conf)" = "$cykler_conf" ]; then
+    ok "variant: cykler retargets both links at its prefix and config dir"
+else
+    bad "variant: cykler did not retarget the pair"
+fi
+
+before="$(variant_link)|$(variant_conf)"
+if variant_run dms && [ "$(variant_link)|$(variant_conf)" = "$before" ]; then
+    ok "variant: a non-caelestia shell leaves the pair alone"
+else
+    bad "variant: a non-caelestia shell moved the pair"
+fi
+
+# A fork installer (install-user.fish / sync-live.sh) replaces the link with a
+# real directory; the swap must park it and re-link, never delete it.
+rm "$vfx/.config/quickshell/caelestia"
+mkdir -p "$vfx/.config/quickshell/caelestia"
+echo reinstalled >"$vfx/.config/quickshell/caelestia/marker"
+if variant_run cykler &&
+    grep -qx reinstalled "$fork_qml/marker" &&
+    compgen -G "$fork_qml.bak-*" >/dev/null &&
+    [ "$(variant_link)" = "$cykler_qml" ]; then
+    ok "variant: a real directory at the QML link is re-parked, not deleted"
+else
+    bad "variant: real QML directory was not re-parked"
+fi
+
+got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
+    variant_targets cykler; variant_env cykler; variant_targets dms || echo no' _ "$REPO_DIR")
+if [ "$(sed -n 1p <<<"$got")" = "$cykler_qml|$cykler_conf" ] &&
+    [ "$(sed -n 2p <<<"$got")" = "$vfx/.local/share/cykler-caelestia/prefix/lib/qt6/qml $vfx/.local/share/cykler-caelestia/prefix/lib/caelestia" ] &&
+    [ "$(sed -n 3p <<<"$got")" = no ]; then
+    ok "variant: targets and plugin env resolve per variant, others return 1"
+else
+    bad "variant: variant_targets/variant_env wrong: $got"
+fi
+
+# A switch to a variant whose dirs are gone must be refused BEFORE the teardown.
+rm -rf "$vfx/.local/share/cykler-caelestia/prefix"
+got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
+    variant_installed cykler || echo cykler-missing
+    variant_installed caelestia && echo fork-ok
+    variant_installed dms && echo other-ok' _ "$REPO_DIR")
+if [ "$(sed -n 1p <<<"$got")" = cykler-missing ] &&
+    [ "$(sed -n 2p <<<"$got")" = fork-ok ] &&
+    [ "$(sed -n 3p <<<"$got")" = other-ok ]; then
+    ok "variant: variant_installed reports a missing variant, others pass"
+else
+    bad "variant: variant_installed wrong: $got"
+fi
+
 # ── registry: the shell list is a data file ────────────────────────────────
 EXPECTED_SHELLS="caelestia ambxst dms noctalia end4 end4pc omarchy xenon glyph ryoku"
 got=$(bash -c '. "'"$REPO_DIR"'/scripts/lib/shell-common.sh" && echo "${KNOWN[*]}"')
