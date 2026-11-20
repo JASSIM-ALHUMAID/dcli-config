@@ -30,10 +30,12 @@ CHECKOUTS=(
     "$HOME/.local/share/xenon-shell|xenon"
     "$HOME/.local/share/glyph-rice|glyph"
     "$HOME/.local/share/ryoku-shell|ryoku"
+    "$HOME/.local/share/cykler-caelestia/repo|cykler-caelestia"
 )
 # ~/.config symlinks the shells' own launchers resolve through.
-SHELL_LINKS=(caelestia quickshell/ii quickshell/end4-pC quickshell/xenon quickshell/glyph quickshell/rice
-    quickshell/shell quickshell/hub quickshell/ryostore matugen matugen-end4)
+SHELL_LINKS=(caelestia quickshell/caelestia quickshell/ii quickshell/end4-pC quickshell/xenon
+    quickshell/glyph quickshell/rice quickshell/shell quickshell/hub quickshell/ryostore
+    matugen matugen-end4)
 
 # shellcheck source=lib/shell-common.sh disable=SC1091
 . "$SCRIPT_DIR/lib/shell-common.sh" || exit 1
@@ -198,6 +200,39 @@ check_shell_links() {
             fail "\$HOME/.config/$rel is not a symlink"
         fi
     done
+}
+
+# ── caelestia / cykler variant ───────────────────────────────────────────────
+# Both are the Quickshell config "caelestia": one identity, swapped by
+# switch-shell.sh (lib/shell-common.sh:activate_shell_variant). The link must be
+# a symlink and must match active.conf, or the next login starts the wrong shell.
+check_caelestia_variant() {
+    local cur target want
+    cur=$(current_shell) || return
+    if [ -e "$CAELESTIA_QS_LINK" ] && [ ! -L "$CAELESTIA_QS_LINK" ]; then
+        fail "$CAELESTIA_QS_LINK is a real directory, not the variant symlink (a fork installer wrote through it — run scripts/setup-cykler.sh or switch-shell.sh caelestia)"
+        return
+    fi
+    if [ ! -L "$CAELESTIA_QS_LINK" ]; then
+        fail "$CAELESTIA_QS_LINK is missing (run scripts/setup-caelestia.sh)"
+        return
+    fi
+    target=$(readlink -f "$CAELESTIA_QS_LINK")
+    case "$cur" in
+    caelestia) want=$(readlink -f "$CAELESTIA_FORK_QML") ;;
+    cykler) want=$(readlink -f "$CYKLER_QML") ;;
+    *) want="" ;;
+    esac
+    if [ -n "$want" ] && [ "$target" != "$want" ]; then
+        fail "caelestia identity points at $target but active shell is $cur"
+    else
+        ok "caelestia identity -> $target"
+    fi
+    # An install from cykler's own installer (or the old caelestia-shell package)
+    # is inert: quickshell reads XDG_CONFIG_HOME first. Flag it, do not remove it.
+    if [ -f /etc/xdg/quickshell/caelestia/shell.qml ]; then
+        warn "/etc/xdg/quickshell/caelestia is shadowed by the user-level QML (inert; no package owns it)"
+    fi
 }
 
 check_checkouts() {
@@ -394,6 +429,7 @@ check_hypr_errors
 check_active_shell
 check_dotfile_links
 check_shell_links
+check_caelestia_variant
 check_checkouts
 check_services
 check_stray_backups
