@@ -208,6 +208,13 @@ check_shell_links() {
 # a symlink and must match active.conf, or the next login starts the wrong shell.
 check_caelestia_variant() {
     local cur target want
+    # An install from cykler's own installer (or the old caelestia-shell package)
+    # is inert: quickshell reads XDG_CONFIG_HOME first. Flag it, do not remove it
+    # — and check it before the early returns, since a real directory at the link
+    # is exactly when the inert copy most needs explaining.
+    if [ -f /etc/xdg/quickshell/caelestia/shell.qml ]; then
+        warn "/etc/xdg/quickshell/caelestia is shadowed by the user-level QML (inert; no package owns it)"
+    fi
     cur=$(current_shell) || return
     if [ -e "$CAELESTIA_QS_LINK" ] && [ ! -L "$CAELESTIA_QS_LINK" ]; then
         fail "$CAELESTIA_QS_LINK is a real directory, not the variant symlink (a fork installer wrote through it — run scripts/setup-cykler.sh or switch-shell.sh caelestia)"
@@ -228,11 +235,19 @@ check_caelestia_variant() {
     else
         ok "caelestia identity -> $target"
     fi
-    # An install from cykler's own installer (or the old caelestia-shell package)
-    # is inert: quickshell reads XDG_CONFIG_HOME first. Flag it, do not remove it.
-    if [ -f /etc/xdg/quickshell/caelestia/shell.qml ]; then
-        warn "/etc/xdg/quickshell/caelestia is shadowed by the user-level QML (inert; no package owns it)"
-    fi
+    # The settings link is the other half of the identity: a half-completed swap
+    # would keep the other variant's shell.json while the QML is right.
+    case "$cur" in
+    caelestia | cykler)
+        want=$(variant_targets "$cur")
+        want=${want#*|}
+        if [ ! -L "$CAELESTIA_CONF_LINK" ] || [ "$(readlink -f "$CAELESTIA_CONF_LINK")" != "$(readlink -f "$want")" ]; then
+            fail "$CAELESTIA_CONF_LINK does not point at $cur's settings dir ($want)"
+        else
+            ok "caelestia settings -> $want"
+        fi
+        ;;
+    esac
 }
 
 check_checkouts() {

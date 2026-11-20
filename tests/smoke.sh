@@ -205,6 +205,21 @@ else
     bad "variant: variant_targets/variant_env wrong: $got"
 fi
 
+# A real directory at the CONFIG link (restored backup, an upstream installer)
+# must be preserved and replaced by the variant link — never left in place, which
+# would silently keep the other variant's shell.json.
+rm "$vfx/.config/caelestia"
+mkdir -p "$vfx/.config/caelestia"
+echo stale-settings >"$vfx/.config/caelestia/shell.json"
+if variant_run cykler &&
+    [ "$(variant_conf)" = "$cykler_conf" ] &&
+    compgen -G "$vfx/.config/caelestia.bak-*" >/dev/null &&
+    grep -rqx stale-settings "$vfx/.config/caelestia.bak-"*; then
+    ok "variant: a real directory at the config link is backed up, not adopted"
+else
+    bad "variant: real config directory was not backed up"
+fi
+
 # A switch to a variant whose dirs are gone must be refused BEFORE the teardown.
 rm -rf "$vfx/.local/share/cykler-caelestia/prefix"
 got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
@@ -217,6 +232,33 @@ if [ "$(sed -n 1p <<<"$got")" = cykler-missing ] &&
     ok "variant: variant_installed reports a missing variant, others pass"
 else
     bad "variant: variant_installed wrong: $got"
+fi
+
+# cykler's plugin is part of "installed": a QML tree without lib/qt6/qml/Caelestia
+# would start and die with "not a type" after the switch had already killed caelestia.
+mkdir -p "$vfx/.local/share/cykler-caelestia/prefix/etc/xdg/quickshell/caelestia" \
+    "$vfx/.local/share/cykler-caelestia/prefix/lib/qt6/qml"
+got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
+    variant_installed cykler || echo no-plugin
+    mkdir -p "$CYKLER_PREFIX/lib/qt6/qml/Caelestia"
+    variant_installed cykler && echo installed' _ "$REPO_DIR")
+if [ "$(sed -n 1p <<<"$got")" = no-plugin ] &&
+    [ "$(sed -n 2p <<<"$got")" = installed ]; then
+    ok "variant: cykler counts as installed only with its plugin built"
+else
+    bad "variant: plugin-less cykler install was accepted: $got"
+fi
+
+# Pre-migration machine: the fork's QML is still a real directory at the link, the
+# parked copy does not exist yet. That IS an installed fork — otherwise every
+# switch to caelestia is refused until setup-cykler.sh has run once.
+pre="$fixture_home/pre-migration"
+mkdir -p "$pre/.config/quickshell/caelestia" "$pre/Projects/shell/real/caelestia-configs"
+echo live-fork >"$pre/.config/quickshell/caelestia/shell.qml"
+if HOME="$pre" bash -c '. "$1/scripts/lib/shell-common.sh" && variant_installed caelestia' _ "$REPO_DIR"; then
+    ok "variant: a real QML directory counts as an installed caelestia (pre-migration)"
+else
+    bad "variant: pre-migration caelestia was reported as not installed"
 fi
 
 # ── registry: the shell list is a data file ────────────────────────────────
@@ -306,6 +348,36 @@ if [ -x "$REPO_DIR/scripts/doctor.sh" ] && "$REPO_DIR/scripts/doctor.sh" --versi
     ok "doctor.sh --versions prints the stack table"
 else
     bad "doctor.sh missing, not executable, or --versions broken"
+fi
+
+# ── drift: the variant gate and the cykler updater keep their order ─────────
+# "is the incoming variant installed?" must run ABOVE the teardown — otherwise a
+# variant with no build kills the running shell and leaves the session with none.
+guard_line=$(grep -n 'variant_installed "\$SHELL_NAME"' "$SWITCH" | head -1 | cut -d: -f1)
+kill_line=$(grep -n '^kill_all_shells$' "$SWITCH" | head -1 | cut -d: -f1)
+if [ -n "$guard_line" ] && [ -n "$kill_line" ] && [ "$guard_line" -lt "$kill_line" ]; then
+    ok "drift: the not-installed refusal precedes kill_all_shells"
+else
+    bad "drift: the not-installed refusal is missing or sits after kill_all_shells"
+fi
+
+UPDATE_CYKLER="$REPO_DIR/scripts/update-cykler.sh"
+upd_stop=$(grep -n 'qs -c caelestia kill' "$UPDATE_CYKLER" | head -1 | cut -d: -f1)
+upd_verify=$(grep -n 'pgrep -A -f "qs -c caelestia"' "$UPDATE_CYKLER" | tail -1 | cut -d: -f1)
+upd_install=$(grep -n 'setup-cykler.sh" || exit' "$UPDATE_CYKLER" | head -1 | cut -d: -f1)
+if [ -n "$upd_stop" ] && [ -n "$upd_verify" ] && [ -n "$upd_install" ] &&
+    [ "$upd_stop" -lt "$upd_verify" ] && [ "$upd_verify" -lt "$upd_install" ] &&
+    grep -q 'command -v qs' "$UPDATE_CYKLER"; then
+    ok "drift: update-cykler stops and confirms the shell is gone before installing"
+else
+    bad "drift: update-cykler can install over a live shell"
+fi
+
+# setup-caelestia compares against the variant paths, which live in shell-common.
+if grep -qxF '. "$SCRIPT_DIR/lib/shell-common.sh" || exit 1' "$REPO_DIR/scripts/setup-caelestia.sh"; then
+    ok "drift: setup-caelestia defines the caelestia variant paths it uses"
+else
+    bad "drift: setup-caelestia would expand an unbound CAELESTIA_FORK_QML"
 fi
 
 # ── drift: ryoku's launch is defined once ───────────────────────────────────

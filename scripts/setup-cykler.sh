@@ -17,7 +17,9 @@
 # scripts/update-cykler.sh, which re-runs this script.
 #
 # Safe to re-run: the clone is skipped when present, the build is incremental,
-# and the settings seed only fills files that are absent.
+# and the settings seed only fills files that are absent. Re-running while cykler
+# is the LIVE shell installs over a running tree — use scripts/update-cykler.sh,
+# which stops the shell first and relaunches it afterwards.
 set -euo pipefail
 
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")

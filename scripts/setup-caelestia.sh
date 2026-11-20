@@ -33,6 +33,11 @@ CAEL_CONF="$REAL_HOME/.config/caelestia"
 # the links belong to the user, so the swap runs under as_user with the real
 # user's HOME.
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+# shell-common owns the variant paths compared below, and derives them from HOME.
+HOME="$REAL_HOME"
+export HOME
+# shellcheck source=lib/shell-common.sh disable=SC1091
+. "$SCRIPT_DIR/lib/shell-common.sh" || exit 1
 activate_variant() {
     as_user env HOME="$REAL_HOME" bash -c \
         '. "$1/lib/shell-common.sh" && activate_shell_variant "$2"' _ "$SCRIPT_DIR" "$1"

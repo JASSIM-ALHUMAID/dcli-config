@@ -290,7 +290,7 @@
   <thead><tr><th>Shell</th><th>Launch</th><th>Source</th><th>Installed at</th><th>Update with</th></tr></thead>
   <tbody>
     <tr><td><a href="#caelestia">caelestia</a> <span class="badge b-fork">custom fork</span></td><td><code>caelestia shell -d</code></td><td>fork + local C++ build (no <code>caelestia-shell</code> package)</td><td class="path">~/Projects/shell/real</td><td>rebase by hand (<code>update-shells.sh --status</code> reports)</td></tr>
-    <tr><td><a href="#cykler">cykler</a> <span class="badge b-fork">custom fork</span></td><td><code>caelestia shell -d</code></td><td>checkout + local C++ build, user prefix</td><td class="path">~/.local/share/cykler-caelestia</td><td><code>update-cykler.sh</code></td></tr>
+    <tr><td><a href="#cykler">cykler</a> <span class="badge b-checkout">checkout</span></td><td><code>caelestia shell -d</code></td><td>checkout + local C++ build, user prefix</td><td class="path">~/.local/share/cykler-caelestia</td><td><code>update-cykler.sh</code></td></tr>
     <tr><td><a href="#ambxst">ambxst</a> <span class="badge b-fork">custom fork</span></td><td><code>ambxst</code></td><td>fork's own installer</td><td class="path">~/.local/src/ambxst</td><td>fork's installer</td></tr>
     <tr><td><a href="#dms">dms</a> <span class="badge b-pkg">package</span></td><td><code>dms run</code></td><td><code>dux-shell</code></td><td class="path">pacman-owned</td><td><code>dcli update</code></td></tr>
     <tr><td><a href="#noctalia">noctalia</a> <span class="badge b-native">native C++</span></td><td><code>noctalia</code></td><td><code>noctalia</code> 5.4.0 (extra)</td><td class="path">pacman-owned</td><td><code>dcli update</code></td></tr>
@@ -331,7 +331,7 @@ directly with no fork, <span class="badge b-pkg">package</span> is pacman-manage
 </section>
 
 <section class="shell" id="cykler">
-  <div class="shell-head"><h3>cykler</h3><span class="badge b-fork">custom fork</span><span class="launch">caelestia shell -d</span></div>
+  <div class="shell-head"><h3>cykler</h3><span class="badge b-checkout">checkout</span><span class="launch">caelestia shell -d</span></div>
   <p><strong>cykler01/cykler-caelestia</strong>, a sibling fork of <strong>caelestia-dots/shell</strong> with its own extras.
   It runs as the same Quickshell config name as caelestia, so only one of the two is installed at a time:
   <code>switch-shell.sh</code> retargets two symlinks and the plugin env (<code>lib/shell-common.sh:activate_shell_variant</code>).

@@ -28,7 +28,7 @@ Only one of the two can be installed at a time. This repo therefore keeps one
 | `<prefix>/etc/xdg/quickshell/caelestia` | The built QML config — what `~/.config/quickshell/caelestia` points at while cykler is active |
 | `<prefix>/lib/qt6/qml/Caelestia`, `<prefix>/lib/caelestia` | The built plugin and the CLI lib dir |
 | `~/.local/share/cykler-caelestia/config` | cykler's **own** settings dir — what `~/.config/caelestia` points at while cykler is active |
-| `~/.local/share/caelestia-fork/quickshell/caelestia` | The caelestia fork's QML, **parked** here while cykler is active |
+| `~/.local/share/caelestia-fork/quickshell/caelestia` | The caelestia fork's QML — its permanent home after the one-time migration. The `~/.config` link decides which variant is active; do not delete this while caelestia is running |
 | `~/.local/share/caelestia/hypr/hyprland.lua` | Its Hyprland config — the shared caelestia one (the registry record points both shells here) |
 
 ## The swap

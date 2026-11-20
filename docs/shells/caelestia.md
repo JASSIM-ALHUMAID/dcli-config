@@ -19,7 +19,7 @@ serious breakage so far.
 | Path | What |
 |---|---|
 | `~/Projects/shell/real` | Fork checkout, **source of truth**. origin `JASSIM-ALHUMAID/my-caelestia`, upstream `caelestia-dots/shell`, branch **`my-caelestia`** — the fork's *default* branch is `main`, a mirror of upstream, so the branch must be pinned explicitly or a fresh clone has none of the customizations |
-| `~/.config/quickshell/caelestia` | Installed QML — the shell's live config |
+| `~/.config/quickshell/caelestia` | Installed QML. Since [cykler](cykler.md) exists this is a **symlink** into `~/.local/share/caelestia-fork/quickshell/caelestia`, retargeted by `switch-shell.sh`; the fork's `install-user.fish` / `sync-live.sh` replace it with a real directory, which `doctor.sh` reports until the next `switch-shell.sh caelestia` re-parks it |
 | `~/.local/lib/qt6/qml/{Caelestia,M3Shapes}` | Locally built C++ plugin; found through `QML2_IMPORT_PATH` |
 | `~/.local/lib/caelestia/version` | `beat` version helper lib |
 | `~/.config/caelestia` → `fork/caelestia-configs` | Runtime config, version-controlled **inside the fork** |

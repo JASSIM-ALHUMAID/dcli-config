@@ -84,7 +84,7 @@ These are the actual paths on a synced machine.
 | `~/Projects/shell/real` | **caelestia fork** — origin `JASSIM-ALHUMAID/my-caelestia`, branch `my-caelestia`, upstream `caelestia-dots/shell`. Source of truth for the QML/C++ | `setup-caelestia.sh` |
 | `~/.config/quickshell/caelestia` | the installed caelestia QML (written by the fork's scripts, refreshed by `sync-live.sh`) | fork |
 | `~/.local/share/cykler-caelestia/{repo,prefix,config}` | cykler's checkout, its user-level install prefix, and its own settings dir | cykler |
-| `~/.local/share/caelestia-fork/quickshell/caelestia` | the caelestia fork's QML, parked while cykler is active | caelestia |
+| `~/.local/share/caelestia-fork/quickshell/caelestia` | the caelestia fork's QML — its permanent home once migrated; the `~/.config` link decides what is active | `setup-cykler.sh`, `activate_shell_variant` |
 | `~/.config/caelestia` -> `~/Projects/shell/real/caelestia-configs` | caelestia's runtime config (`shell.json`, `keybinds.json`, `hypr-vars.lua`, `hypr-user.lua`) — version-controlled *inside the fork*, not here | `setup-caelestia.sh` |
 | `~/.local/lib/qt6/qml`, `~/.local/lib/caelestia` | the C++ plugin built from the fork | fork `scripts/install.sh --skip-sddm` |
 | `~/.local/share/caelestia` | upstream `caelestia-dots` dots clone; provides `hypr/hyprland.lua` (the Lua config caelestia loads). `~/.config/uwsm` is a symlink into it, **not created by this repo**. `~/.config/fish` is dcli's own (`dotfiles/fish`) and `~/.config/fastfetch` + `starship.toml` follow the active shell (`apply-terminal-theme.sh`) | `setup-caelestia.sh` |

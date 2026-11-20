@@ -127,7 +127,9 @@ current_shell() {
 CAELESTIA_QS_LINK="$HOME/.config/quickshell/caelestia"
 CAELESTIA_CONF_LINK="$HOME/.config/caelestia"
 CAELESTIA_FORK_QML="$HOME/.local/share/caelestia-fork/quickshell/caelestia"
-CAELESTIA_FORK_CONF="$HOME/Projects/shell/real/caelestia-configs"
+# setup-caelestia.sh and update-shells.sh honour CAELESTIA_DEV for the checkout,
+# so the config dir follows the same override.
+CAELESTIA_FORK_CONF="${CAELESTIA_DEV:-$HOME/Projects/shell/real}/caelestia-configs"
 CYKLER_PREFIX="$HOME/.local/share/cykler-caelestia/prefix"
 CYKLER_QML="$CYKLER_PREFIX/etc/xdg/quickshell/caelestia"
 CYKLER_CONF="$HOME/.local/share/cykler-caelestia/config"
@@ -153,12 +155,38 @@ variant_env() {
     esac
 }
 
-# variant_installed <name> — whether the variant's two directories exist. True
+# variant_installed <name> — whether the variant can actually be started. True
 # for every shell that does not share the identity.
 variant_installed() {
-    local targets
+    local targets qml conf
     targets=$(variant_targets "$1") || return 0
-    [ -d "${targets%%|*}" ] && [ -d "${targets#*|}" ]
+    qml=${targets%%|*}
+    conf=${targets#*|}
+    [ -d "$conf" ] || return 1
+    if [ "$1" = cykler ]; then
+        # A QML tree without its plugin starts and dies with "not a type", and by
+        # then the switch has already killed the running shell.
+        [ -d "$qml" ] && [ -d "$CYKLER_PREFIX/lib/qt6/qml/Caelestia" ]
+        return
+    fi
+    [ -d "$qml" ] && return 0
+    # Pre-migration, or straight after the fork's own installer: its QML is a
+    # real directory at the link, not parked yet. That is an installed fork.
+    [ -d "$CAELESTIA_QS_LINK" ] && [ ! -L "$CAELESTIA_QS_LINK" ]
+}
+
+# unique_backup <path> — "<path>.bak-<timestamp>", suffixed until unused. Two
+# backups inside one second would otherwise make `mv` move the second directory
+# INTO the first one, silently changing what the first backup holds.
+unique_backup() {
+    local base dest n=1
+    base="$1.bak-$(date +%Y%m%d-%H%M%S)"
+    dest="$base"
+    while [ -e "$dest" ]; do
+        dest="$base-$n"
+        n=$((n + 1))
+    done
+    echo "$dest"
 }
 
 # activate_shell_variant <name> — retarget the caelestia identity at <name>.
@@ -175,7 +203,7 @@ activate_shell_variant() {
     # the fork, freshly built: park it instead of deleting it, then re-link.
     if [ -d "$CAELESTIA_QS_LINK" ] && [ ! -L "$CAELESTIA_QS_LINK" ]; then
         if [ -e "$CAELESTIA_FORK_QML" ]; then
-            aside="$CAELESTIA_FORK_QML.bak-$(date +%Y%m%d-%H%M%S)"
+            aside=$(unique_backup "$CAELESTIA_FORK_QML")
             echo "!! $CAELESTIA_QS_LINK is a real directory — previous copy parked at $aside" >&2
             mv "$CAELESTIA_FORK_QML" "$aside" || return 1
         else
@@ -183,6 +211,15 @@ activate_shell_variant() {
         fi
         mkdir -p "$(dirname "$CAELESTIA_FORK_QML")" || return 1
         mv "$CAELESTIA_QS_LINK" "$CAELESTIA_FORK_QML" || return 1
+    fi
+
+    # Same for the settings dir: `ln -sfn` into a real directory would create the
+    # link INSIDE it and leave the other variant's shell.json in force, while
+    # reporting success.
+    if [ -d "$CAELESTIA_CONF_LINK" ] && [ ! -L "$CAELESTIA_CONF_LINK" ]; then
+        aside=$(unique_backup "$CAELESTIA_CONF_LINK")
+        echo "!! $CAELESTIA_CONF_LINK is a real directory — backing it up to $aside" >&2
+        mv "$CAELESTIA_CONF_LINK" "$aside" || return 1
     fi
 
     if [ ! -d "$qml" ] || [ ! -d "$conf" ]; then

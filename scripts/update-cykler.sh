@@ -33,12 +33,20 @@ if [ "$(current_shell)" = cykler ]; then
     was_active=1
     echo ":: cykler is active — stopping it for the install"
     # The same verb as switch-shell.sh:quit_caelestia; the CLI owns teardown.
-    qs -c caelestia kill 2>/dev/null || true
+    command -v qs >/dev/null 2>&1 && qs -c caelestia kill 2>/dev/null
     i=0
     while [ "$i" -lt "$QUIT_POLL_ITERS" ] && pgrep -A -f "qs -c caelestia" >/dev/null 2>&1; do
         sleep "$QUIT_POLL_INTERVAL"
         i=$((i + 1))
     done
+    # The install rewrites the live QML tree and the plugin .so. If the shell is
+    # still up, nothing good comes of installing underneath it: fail loudly, the
+    # running session is untouched, and the next attempt starts from there.
+    if pgrep -A -f "qs -c caelestia" >/dev/null 2>&1; then
+        echo "!! cykler did not stop — refusing to install over a running shell" >&2
+        echo "!! switch away (scripts/switch-shell.sh caelestia) and re-run this script" >&2
+        exit 1
+    fi
 fi
 
 bash "$SCRIPT_DIR/setup-cykler.sh" || exit 1
