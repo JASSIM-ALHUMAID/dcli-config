@@ -1,0 +1,55 @@
+description: cykler-caelestia (cykler01/cykler-caelestia) - second caelestia variant, built from source
+
+# Required build deps from upstream's install-deps.sh (REQ_REPO), plus the AUR
+# half that is not owned elsewhere. quickshell-git is deliberately NOT declared:
+# the provider has exactly one owner, modules/shells-quickshell{,-git}.yaml.
+# Optional feature groups we do not use (ocr, colour picker, calendar events)
+# are deliberately absent; the ones below are what the shell assumes day to day.
+packages:
+  - cmake
+  - ninja
+  - python
+  - taglib
+  - qt6-shadertools
+  - qt6-base
+  - qt6-declarative
+  - qt6-imageformats
+  - qt6-multimedia
+  - libqalculate
+  - libpipewire
+  - aubio
+  - libcava
+  - qt6-m3shapes-git            # AUR — the QML module the shell imports
+  - caelestia-cli
+  - ttf-material-symbols-variable
+  - ttf-rubik-vf                # AUR
+  - ttf-cascadia-code-nerd
+  # Feature groups: screenshots, brightness, sensors & power, network, web,
+  # desktop links, script shells.
+  - grim
+  - slurp
+  - wl-clipboard
+  - swappy
+  - brightnessctl
+  - ddcutil
+  - lm_sensors
+  - power-profiles-daemon
+  - networkmanager
+  - curl
+  - jq
+  - xdg-utils
+  - libnotify
+  - fish
+  - bash
+
+# Nothing under /usr or /etc is written: the build installs into a user prefix
+# (see scripts/setup-cykler.sh). ~/.config/quickshell/caelestia and
+# ~/.config/caelestia are links owned by switch-shell.sh (the variant swap in
+# scripts/lib/shell-common.sh), so there is no `dotfiles:` entry here — a dcli
+# dotfiles sync must not replace them.
+#
+# cykler's own installer, updater and its in-shell Updates page are never used:
+# they install through pkexec with prefix=/, and the user-level QML would shadow
+# the result anyway. scripts/update-cykler.sh re-runs this module's setup hook.
+post_install_hook: scripts/setup-cykler.sh
+hook_behavior: once

@@ -5,6 +5,7 @@ enabled_modules:
 - base
 - hyprland-entry
 - caelestia
+- shell-cykler
 - ambxst
 - shell-dms
 - shell-noctalia

@@ -66,3 +66,7 @@ dotfiles/omarchy/themes/
 # every greeting and the cache keeps that start-up short; the unit tests in
 # tests/terminal-art leave one too.
 __pycache__/
+
+# cykler's Keybinds page reads hypr/variables.lua; setup-cykler.sh links the
+# caelestia-dots copy through the ~/.config/hypr symlink. Machine-specific.
+dotfiles/hypr/variables.lua

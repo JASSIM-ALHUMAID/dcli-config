@@ -27,6 +27,17 @@ REPO_DIR="${CAELESTIA_DEV:-$REAL_HOME/Projects/shell/real}"
 QS_CONF="$REAL_HOME/.config/quickshell/caelestia"
 CAEL_CONF="$REAL_HOME/.config/caelestia"
 
+# ── caelestia / cykler variant swap ─────────────────────────────────────────
+# cykler shares this shell's Quickshell config name, so the two links are
+# swapped (lib/shell-common.sh:activate_shell_variant). Hooks may run as root and
+# the links belong to the user, so the swap runs under as_user with the real
+# user's HOME.
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
+activate_variant() {
+    as_user env HOME="$REAL_HOME" bash -c \
+        '. "$1/lib/shell-common.sh" && activate_shell_variant "$2"' _ "$SCRIPT_DIR" "$1"
+}
+
 # Starship: the live config is ~/starship.toml (regenerated from the fork's
 # starship.toml.template by starship-theme.py on every wallpaper/theme change);
 # ~/.config/starship.toml must be a symlink to it. Seed the file from the
@@ -41,6 +52,15 @@ ensure_starship() {
         echo ":: Symlinked ~/.config/starship.toml -> ~/starship.toml"
     fi
 }
+
+# If the QML link points at the other caelestia variant (cykler), swap back
+# BEFORE the checks below read $QS_CONF and before the installer writes through
+# it — otherwise the fork's QML lands in cykler's prefix. A real directory needs
+# nothing here: the installer writes into it and the post-install call parks it.
+if [ -L "$QS_CONF" ] && [ "$(readlink -f "$QS_CONF")" != "$(readlink -f "$CAELESTIA_FORK_QML")" ]; then
+    echo ":: Detaching $QS_CONF from the other caelestia variant"
+    activate_variant caelestia || exit 1
+fi
 
 # Already fully set up?
 if [ -d "$REPO_DIR/.git" ] && [ -e "$QS_CONF/shell.qml" ] && [ -L "$CAEL_CONF" ]; then
@@ -77,6 +97,10 @@ fi
 
 # 3) Symlink ~/.config/caelestia -> fork/caelestia-configs
 ensure_symlink "$REPO_DIR/caelestia-configs" "$CAEL_CONF" backup || exit 1
+
+# Park the freshly installed QML directory and re-link the identity; a no-op
+# when the installer wrote into the parked fork dir it was already pointed at.
+activate_variant caelestia || exit 1
 
 ensure_starship
 
