@@ -60,6 +60,7 @@ read -r -d '' JQ_CAELESTIA <<'JQ' || true
 JQ
 PALETTE_SOURCES=(
     "caelestia|.local/state/caelestia/scheme.json|$JQ_CAELESTIA"
+    "cykler|.local/state/caelestia/scheme.json|$JQ_CAELESTIA"
     "ambxst|.cache/ambxst/colors.json|$JQ_AMBXST"
     "dms|.cache/DankMaterialShell/dms-colors.json|$JQ_DMS"
     "end4|.local/state/quickshell/user/generated/colors.json|$JQ_SNAKE"

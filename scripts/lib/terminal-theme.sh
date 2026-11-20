@@ -53,6 +53,7 @@ FASTFETCH_LINK="$HOME/.config/fastfetch"
 # end4pc has no starship of its own; it is a remix of end4, which does.
 declare -A UPSTREAM_STARSHIP=(
   [caelestia]="$HOME/.local/share/caelestia/starship.toml"
+  [cykler]="$HOME/.local/share/caelestia/starship.toml"
   [end4]="$HOME/.local/share/dots-hyprland/dots/.config/starship.toml"
   [end4pc]="$HOME/.local/share/dots-hyprland/dots/.config/starship.toml"
   [omarchy]="$HOME/.local/share/omarchy/config/starship.toml"
@@ -61,6 +62,7 @@ declare -A UPSTREAM_STARSHIP=(
 )
 declare -A UPSTREAM_FASTFETCH=(
   [caelestia]="$HOME/.local/share/caelestia/fastfetch"
+  [cykler]="$HOME/.local/share/caelestia/fastfetch"
   [omarchy]="$HOME/.local/share/omarchy/etc/fastfetch"
   [glyph]="$HOME/.local/share/glyph-rice/config/quickshell/glyph/term/fastfetch"
   [ryoku]="$HOME/.local/share/ryoku-shell/ryoku/apps/fastfetch"
