@@ -2,9 +2,10 @@
 
 Declarative system config for an Arch/CachyOS + Hyprland machine, managed with
 [dcli](https://gitlab.com/theblackdon) v0.2.2: packages, services, default apps,
-dotfiles and bootstrap hooks. One Hyprland session, ten switchable desktop
-shells — my **custom Caelestia fork** as the daily driver, plus ambxst, Dux Shell
-(DMS), Noctalia, end-4, end4-pC, omarchy, xenon, glyph-rice and ryoku.
+dotfiles and bootstrap hooks. One Hyprland session, eleven switchable desktop
+shells — my **custom Caelestia fork** as the daily driver, its sibling fork
+cykler, plus ambxst, Dux Shell (DMS), Noctalia, end-4, end4-pC, omarchy, xenon,
+glyph-rice and ryoku.
 
 `dcli sync` on a fresh machine reproduces the full session: SDDM login, uwsm,
 Hyprland, the shell of your choice, with every shell's checkout, dependencies and
@@ -59,6 +60,7 @@ Verify any shell's Hyprland config without switching to it:
 | Shell | Launch | Hyprland config | Its own config | Source |
 |---|---|---|---|---|
 | **caelestia** | `caelestia shell -d` (`qs -c caelestia`) | `~/.local/share/caelestia/hypr/hyprland.lua`, overridden by `~/.config/caelestia/hypr-vars.lua` and `hypr-user.lua` | `~/.config/caelestia` | fork `JASSIM-ALHUMAID/my-caelestia` (`my-caelestia`), upstream `caelestia-dots/shell` |
+| **cykler** | `caelestia shell -d` (same config name) | caelestia's `~/.local/share/caelestia/hypr/hyprland.lua` | `~/.config/caelestia` (swapped with caelestia's) | `cykler01/cykler-caelestia` branch `main`, tracked directly |
 | **ambxst** | `ambxst` | `~/.local/share/ambxst/hyprland.lua` + `shells/ambxst/overrides.lua` | `~/.config/ambxst` | fork `JASSIM-ALHUMAID/my-Ambxst` (`my-ambxst`), upstream `Axenide/Ambxst` |
 | **dms** | `dms run` | `shells/dms/hyprland.lua` (standalone) | `~/.config/DankMaterialShell` | package `dux-shell` |
 | **noctalia** | `noctalia` | `shells/noctalia/hyprland.lua` (standalone) | `~/.config/noctalia` | package `noctalia` (`extra`) |

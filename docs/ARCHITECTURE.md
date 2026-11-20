@@ -1,6 +1,6 @@
 # Architecture
 
-Ten shells share one Hyprland session. Each owns its UI process and its Hyprland
+Eleven shells share one Hyprland session. Each owns its UI process and its Hyprland
 config; this repo owns the entry point that picks between them, the scripts that
 install and switch them, and everything the shells have in common.
 
@@ -83,6 +83,8 @@ These are the actual paths on a synced machine.
 | `~/.config/{foot,btop,fuzzel,cava,nvim,yazi,lazygit,git}` -> `dcli/dotfiles/*` | shared app config; several shells write generated palettes into foot/btop/fuzzel, so they cannot live in a shell's own checkout | `link-dotfiles.sh` |
 | `~/Projects/shell/real` | **caelestia fork** — origin `JASSIM-ALHUMAID/my-caelestia`, branch `my-caelestia`, upstream `caelestia-dots/shell`. Source of truth for the QML/C++ | `setup-caelestia.sh` |
 | `~/.config/quickshell/caelestia` | the installed caelestia QML (written by the fork's scripts, refreshed by `sync-live.sh`) | fork |
+| `~/.local/share/cykler-caelestia/{repo,prefix,config}` | cykler's checkout, its user-level install prefix, and its own settings dir | cykler |
+| `~/.local/share/caelestia-fork/quickshell/caelestia` | the caelestia fork's QML, parked while cykler is active | caelestia |
 | `~/.config/caelestia` -> `~/Projects/shell/real/caelestia-configs` | caelestia's runtime config (`shell.json`, `keybinds.json`, `hypr-vars.lua`, `hypr-user.lua`) — version-controlled *inside the fork*, not here | `setup-caelestia.sh` |
 | `~/.local/lib/qt6/qml`, `~/.local/lib/caelestia` | the C++ plugin built from the fork | fork `scripts/install.sh --skip-sddm` |
 | `~/.local/share/caelestia` | upstream `caelestia-dots` dots clone; provides `hypr/hyprland.lua` (the Lua config caelestia loads). `~/.config/uwsm` is a symlink into it, **not created by this repo**. `~/.config/fish` is dcli's own (`dotfiles/fish`) and `~/.config/fastfetch` + `starship.toml` follow the active shell (`apply-terminal-theme.sh`) | `setup-caelestia.sh` |
@@ -260,3 +262,13 @@ sufficient. Work through all of these:
 14. **Verify:** `bash tests/smoke.sh`,
     `DCLI_HYPRMOD_SHELL=<name> Hyprland --verify-config -c ~/.config/hypr/hyprland.lua`,
     `scripts/switch-shell.sh --dry-run <name>`, then `scripts/doctor.sh`.
+
+A shell that is a **sibling fork of an installed shell** cannot get its own
+config name: it runs under its sibling's name (cykler and caelestia are both the
+Quickshell config `caelestia`), so the identity is swapped instead of duplicated.
+`scripts/lib/shell-common.sh:activate_shell_variant` owns that swap — the two
+`~/.config` links plus the per-launch plugin env — and `switch-shell.sh` calls it
+after the teardown and before the reload. Such a shell's registry record points at
+the sibling's Hyprland config, its setup hook installs into its own user prefix,
+and `doctor.sh` fails while `~/.config/quickshell/caelestia` is not a symlink
+(the sibling's own installer writes through it). See [shells/cykler.md](shells/cykler.md).

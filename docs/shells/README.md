@@ -1,6 +1,6 @@
 # Shells
 
-Ten graphical shells live side by side on this machine. Any one can be made active
+Eleven graphical shells live side by side on this machine. Any one can be made active
 at runtime with `scripts/switch-shell.sh <name>` (no argument = fuzzel picker).
 The list itself is `dotfiles/hypr/shells/registry`; how it all fits together is in
 [../ARCHITECTURE.md](../ARCHITECTURE.md), which also holds the checklist for adding
@@ -9,6 +9,7 @@ a shell.
 | Shell | Launch | Notes |
 |---|---|---|
 | [caelestia](caelestia.md) | `caelestia shell -d` | Custom fork, built from source. The most involved one. |
+| [cykler](cykler.md) | `caelestia shell -d` | Sibling fork of caelestia-dots/shell; same config name, swapped by `switch-shell.sh`. User-level build. |
 | [ambxst](ambxst.md) | `ambxst` | Custom fork, own installer. |
 | [dms](dms.md) | `dms run` | Packaged (`dux-shell`), no fork. Lowest maintenance. |
 | [noctalia](noctalia.md) | `noctalia` | v5 — native C++, **no Quickshell**. Packaged. |
@@ -76,6 +77,7 @@ dependencies are declared as module `packages:` (not installed from the hook).
 | Shell | origin | branch | `upstream` remote |
 |---|---|---|---|
 | caelestia | `JASSIM-ALHUMAID/my-caelestia` | `my-caelestia` | `caelestia-dots/shell` |
+| cykler | `cykler01/cykler-caelestia` | `main` | none — tracked directly |
 | ambxst | `JASSIM-ALHUMAID/my-Ambxst` | `my-ambxst` | `Axenide/Ambxst` |
 | end4 | `JASSIM-ALHUMAID/my-end4` | `my-ii` | `end-4/dots-hyprland` |
 | end4pc | `JASSIM-ALHUMAID/my-end4-pC` | `my-end4pc` | `pctrade/end4-pC` |

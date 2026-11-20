@@ -258,7 +258,7 @@
 <header>
   <div class="kicker">~/.config/dcli</div>
   <h1>dcli Shell Atlas</h1>
-  <p class="lede">Ten Hyprland desktop shells live side by side on one CachyOS machine and swap at
+  <p class="lede">Eleven Hyprland desktop shells live side by side on one CachyOS machine and swap at
   runtime — no relogin, no package churn. This page maps each one: <strong>where it is installed,
   where its configs live, how it launches, and how it updates.</strong></p>
 
@@ -280,7 +280,7 @@
   with <code>scripts/switch-quickshell.sh</code>, never by enabling modules by hand.</div>
 
   <nav aria-label="Shells">
-    <a href="#caelestia">caelestia</a><a href="#ambxst">ambxst</a><a href="#dms">dms</a><a href="#noctalia">noctalia</a><a href="#end4">end4</a><a href="#end4pc">end4pc</a><a href="#omarchy">omarchy</a><a href="#xenon">xenon</a><a href="#glyph">glyph</a><a href="#ryoku">ryoku</a>
+    <a href="#caelestia">caelestia</a><a href="#cykler">cykler</a><a href="#ambxst">ambxst</a><a href="#dms">dms</a><a href="#noctalia">noctalia</a><a href="#end4">end4</a><a href="#end4pc">end4pc</a><a href="#omarchy">omarchy</a><a href="#xenon">xenon</a><a href="#glyph">glyph</a><a href="#ryoku">ryoku</a>
   </nav>
 </header>
 
@@ -290,6 +290,7 @@
   <thead><tr><th>Shell</th><th>Launch</th><th>Source</th><th>Installed at</th><th>Update with</th></tr></thead>
   <tbody>
     <tr><td><a href="#caelestia">caelestia</a> <span class="badge b-fork">custom fork</span></td><td><code>caelestia shell -d</code></td><td>fork + local C++ build (no <code>caelestia-shell</code> package)</td><td class="path">~/Projects/shell/real</td><td>rebase by hand (<code>update-shells.sh --status</code> reports)</td></tr>
+    <tr><td><a href="#cykler">cykler</a> <span class="badge b-fork">custom fork</span></td><td><code>caelestia shell -d</code></td><td>checkout + local C++ build, user prefix</td><td class="path">~/.local/share/cykler-caelestia</td><td><code>update-cykler.sh</code></td></tr>
     <tr><td><a href="#ambxst">ambxst</a> <span class="badge b-fork">custom fork</span></td><td><code>ambxst</code></td><td>fork's own installer</td><td class="path">~/.local/src/ambxst</td><td>fork's installer</td></tr>
     <tr><td><a href="#dms">dms</a> <span class="badge b-pkg">package</span></td><td><code>dms run</code></td><td><code>dux-shell</code></td><td class="path">pacman-owned</td><td><code>dcli update</code></td></tr>
     <tr><td><a href="#noctalia">noctalia</a> <span class="badge b-native">native C++</span></td><td><code>noctalia</code></td><td><code>noctalia</code> 5.4.0 (extra)</td><td class="path">pacman-owned</td><td><code>dcli update</code></td></tr>
@@ -326,6 +327,26 @@ directly with no fork, <span class="badge b-pkg">package</span> is pacman-manage
   <ul class="notes">
     <li><span class="trap">trap</span>CMake target must stay <code>qml_module(caelestia-core</code> — a rebase reverted it once and Qt aborted with "Cannot add multiple registrations".</li>
     <li><span class="trap">trap</span>Stale <code>.so</code> files survive <code>cmake --install</code> and shadow fresh builds ("ButtonRow is not a type").</li>
+  </ul>
+</section>
+
+<section class="shell" id="cykler">
+  <div class="shell-head"><h3>cykler</h3><span class="badge b-fork">custom fork</span><span class="launch">caelestia shell -d</span></div>
+  <p><strong>cykler01/cykler-caelestia</strong>, a sibling fork of <strong>caelestia-dots/shell</strong> with its own extras.
+  It runs as the same Quickshell config name as caelestia, so only one of the two is installed at a time:
+  <code>switch-shell.sh</code> retargets two symlinks and the plugin env (<code>lib/shell-common.sh:activate_shell_variant</code>).
+  The build is user-level — no <code>/usr</code>, no <code>/etc</code>.</p>
+  <dl class="paths">
+    <dt>Source</dt><dd class="path">~/.local/share/cykler-caelestia/repo — upstream <code>main</code>, no personal fork</dd>
+    <dt>Prefix</dt><dd class="path">~/.local/share/cykler-caelestia/prefix — QML under <code>etc/xdg/quickshell/caelestia</code>, plugin under <code>lib/qt6/qml</code></dd>
+    <dt>Config</dt><dd class="path">~/.local/share/cykler-caelestia/config — its own shell.json, hypr-vars.lua, hypr-user.lua</dd>
+    <dt>Parked fork</dt><dd class="path">~/.local/share/caelestia-fork/quickshell/caelestia</dd>
+    <dt>Hyprland</dt><dd class="path">the shared caelestia <code>hyprland.lua</code>; both registry records point there</dd>
+    <dt>Update</dt><dd><code>update-cykler.sh</code> — stops the shell, rebuilds into the same prefix, relaunches</dd>
+  </dl>
+  <ul class="notes">
+    <li><span class="trap">trap</span>Never run its <code>install.sh</code> / <code>update.sh</code> / <code>rebuild.sh</code> or <code>caelestia install|update</code>: they install through <code>pkexec</code> with <code>prefix=/</code>, and the CLI's deploy would overwrite the <code>~/.config/hypr</code> symlink into this repo.</li>
+    <li><span class="trap">trap</span>The caelestia fork's own <code>install-user.fish</code> / <code>sync-live.sh</code> write through the QML link; <code>setup-caelestia.sh</code> swaps the identity back first, and <code>doctor.sh</code> fails while the path is not a symlink.</li>
   </ul>
 </section>
 
