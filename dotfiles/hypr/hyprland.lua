@@ -160,6 +160,30 @@ if file_exists(overrides) then dofile(overrides) end
 local managed = hypr .. "/shells/" .. shell .. "/hyprmod.lua"
 if file_exists(managed) then require("shells." .. shell .. ".hyprmod") end
 
+-- ── plugin env ──
+
+-- caelestia and cykler run the same Quickshell config name but each needs its
+-- own Caelestia plugin; every other shell wants the session default, which is
+-- the fork's pair (dotfiles/environment.d/50-caelestia-qml.conf). A reload
+-- never unsets an env keyword, so without this the previous shell's path would
+-- leak into the next one — cykler's prefix into dms, say, would drop the fork's
+-- M3Shapes from the import path. Re-assert the active shell's pair on every
+-- load, after the shell config, so it wins over a stale value.
+-- Paths must match variant_env() in scripts/lib/shell-common.sh.
+local PLUGIN_ENV = {
+    caelestia = {
+        qml = home .. "/.local/lib/qt6/qml",
+        lib = home .. "/.local/lib/caelestia",
+    },
+    cykler = {
+        qml = home .. "/.local/share/cykler-caelestia/prefix/lib/qt6/qml",
+        lib = home .. "/.local/share/cykler-caelestia/prefix/lib/caelestia",
+    },
+}
+local plugin_env = PLUGIN_ENV[shell] or PLUGIN_ENV.caelestia
+hl.env("QML2_IMPORT_PATH", plugin_env.qml)
+hl.env("CAELESTIA_LIB_DIR", plugin_env.lib)
+
 -- ── boot into a chosen shell ──
 
 -- GRUB's "Shells" submenu boots with dcli.shell=<name>; boot-shell.sh turns

@@ -62,7 +62,13 @@ install and switch them, and everything the shells have in common.
   environment. Qt otherwise searches only `/usr/lib/qt6/qml`; the fork's plugin
   lives under `~/.local`, so without it the shell cannot find its own C++ module.
   uwsm runs the compositor as a systemd user unit, so `environment.d` reaches the
-  compositor and every terminal — which Hyprland's own `env` cannot.
+  compositor and every terminal, including processes Hyprland did not spawn.
+- **The plugin env follows the active shell.** `hyprland.lua` re-asserts
+  `QML2_IMPORT_PATH` / `CAELESTIA_LIB_DIR` for the active shell on every load
+  (the pair `variant_env()` returns; smoke drift-checks the literals). A reload
+  never unsets an env keyword, so without this the previous shell's path would
+  leak into the next one. Only `hl.env` applies — the table form
+  `hl.config({ env = ... })` is accepted and silently ignored.
 - **Colours.** `caelestia scheme set` writes `~/.config/hypr/scheme/current.lua`
   (required as `scheme.current`). matugen writes `dotfiles/hypr/hyprland/colors.lua`
   and `hyprlock/colors.conf` for the rest; end4pc's matugen writes

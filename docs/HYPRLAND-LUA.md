@@ -21,10 +21,14 @@ them wrong. How the entry point dispatches between shells is in
   this wrong spawns a duplicate shell on every switch. Conversely, that event
   fires only at compositor start, **never on `hyprctl reload`** — and a shell
   switch is a reload, so `switch-shell.sh` launches the shell itself.
-- Hyprland applies its own `env` (`hl.env`) only for clients spawned from the
-  config and only at startup; a session started before a var was added never has
-  it. Scripts must set such vars explicitly, and session-wide vars belong in
-  `dotfiles/environment.d`.
+- Hyprland applies its own `env` through `hl.env(KEY, VALUE)`; the table form
+  `hl.config({ env = { ... } })` is accepted and **silently ignored**. `hl.env`
+  reaches clients spawned from the config, including after `hyprctl reload`;
+  clients already running never get it, and the compositor's own environment is
+  unchanged (so a script started from a terminal must set the var itself).
+  Reloads never *unset* an env keyword: a value set once persists until the
+  compositor restarts, so config that owns a var must re-assert it on every
+  load. Session-wide vars belong in `dotfiles/environment.d`.
 - **`hyprctl reload` wipes dynamically applied binds**, so whatever applies them
   (caelestia's `KeybindApplier.qml`) must re-run on the `configreloaded` event.
 - Types are strict: `explicit_column_widths` takes a **string**, not a table, and

@@ -380,6 +380,34 @@ else
     bad "drift: setup-caelestia would expand an unbound CAELESTIA_FORK_QML"
 fi
 
+# setup-cykler seeds hypr-user.lua's plugin env through hl.env. The table form
+# inside hl.config is silently ignored, which is what killed every
+# Hyprland-spawned cykler launch with "ScrollGain is not a type".
+SETUP_CYKLER="$REPO_DIR/scripts/setup-cykler.sh"
+if grep -qF 'hl.env("QML2_IMPORT_PATH", "$PREFIX/lib/qt6/qml")' "$SETUP_CYKLER" &&
+    grep -qF 'rewrite_env_block "$CONF_DIR/hypr-user.lua"' "$SETUP_CYKLER"; then
+    ok "drift: setup-cykler seeds the plugin env through hl.env"
+else
+    bad "drift: setup-cykler would seed the ignored hl.config env table"
+fi
+
+# The Hyprland entry re-asserts the active variant's plugin env on every load:
+# env keywords survive a reload, so a stale variant path would leak into the
+# next shell. Its literals must match variant_env().
+HYPR_ENTRY="$REPO_DIR/dotfiles/hypr/hyprland.lua"
+entry_env_ok=1
+while read -r qml lib; do
+    [ -n "$qml" ] || continue
+    grep -qF "home .. \"${qml#"$vfx"}\"" "$HYPR_ENTRY" || entry_env_ok=0
+    grep -qF "home .. \"${lib#"$vfx"}\"" "$HYPR_ENTRY" || entry_env_ok=0
+done < <(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
+    variant_env caelestia; variant_env cykler' _ "$REPO_DIR")
+if [ "$entry_env_ok" = 1 ]; then
+    ok "drift: hyprland.lua re-asserts the variant plugin env"
+else
+    bad "drift: hyprland.lua's plugin env drifted from variant_env()"
+fi
+
 # ── drift: ryoku's launch is defined once ───────────────────────────────────
 # launch-ryoku.sh owns the session PATH; setup-ryoku.sh builds into the same
 # directory, and both launch points (login, switch) must go through it.
