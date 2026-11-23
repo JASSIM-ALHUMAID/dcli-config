@@ -69,6 +69,12 @@ install and switch them, and everything the shells have in common.
   never unsets an env keyword, so without this the previous shell's path would
   leak into the next one. Only `hl.env` applies — the table form
   `hl.config({ env = ... })` is accepted and silently ignored.
+- **`~/.config/fish` is dcli's, and shell-agnostic.** `dotfiles/fish/config.fish`
+  owns the abbrs, editor vars and paths. It must not source a file from
+  `~/.config/caelestia`: that is the active shell's settings dir, swapped
+  between caelestia and cykler, and cykler's copy has no `user-config.fish` — so
+  `op`, `ee`, `vv`, the fnm hook and the editor vars silently vanished whenever
+  cykler was active. smoke drift-checks both the dependency and the abbr set.
 - **Colours.** `caelestia scheme set` writes `~/.config/hypr/scheme/current.lua`
   (required as `scheme.current`). matugen writes `dotfiles/hypr/hyprland/colors.lua`
   and `hyprlock/colors.conf` for the rest; end4pc's matugen writes

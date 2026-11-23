@@ -1,3 +1,7 @@
+# Editor
+set -gx EDITOR nvim
+set -gx VISUAL nvim
+
 if status is-interactive
     # Starship custom prompt
     command -v starship &> /dev/null && starship init fish | source
@@ -12,9 +16,14 @@ if status is-interactive
     # Abbrs
     abbr lg 'lazygit'
     abbr gd 'git diff'
-    abbr ga 'git add .'
+    abbr ga 'git add '
     abbr gc 'git commit -am'
-    abbr gl 'git log'
+    abbr gcn 'git commit -m'
+    abbr gcp 'git commit --amend --no-edit'
+    abbr gce 'git commit --amend'
+    abbr gcl 'git clone'
+    abbr gco 'git checkout'
+    abbr gl 'git log --oneline'
     abbr gs 'git status'
     abbr gst 'git stash'
     abbr gsp 'git stash pop'
@@ -22,15 +31,26 @@ if status is-interactive
     abbr gpl 'git pull'
     abbr gsw 'git switch'
     abbr gsm 'git switch main'
+    abbr gsh 'git show'
     abbr gb 'git branch'
     abbr gbd 'git branch -d'
-    abbr gco 'git checkout'
-    abbr gsh 'git show'
+    abbr gf 'git fetch'
+    abbr grr 'git reset --hard'
+    abbr wt 'git worktree'
 
     abbr l 'ls'
     abbr ll 'ls -l'
     abbr la 'ls -a'
     abbr lla 'ls -la'
+
+    abbr ee yazi
+    abbr vv nvim
+    abbr op opencode
+    abbr bt btop
+    abbr ff fastfetch
+    abbr reload 'source ~/.config/fish/config.fish'
+    abbr zd 'zeditor ./'
+    abbr hrds 'herdr session'
 
     # Custom colours
     cat ~/.local/state/caelestia/sequences.txt 2> /dev/null
@@ -39,14 +59,23 @@ if status is-interactive
     function mark_prompt_start --on-event fish_prompt
         echo -en "\e]133;A\e\\"
     end
-
-    # Custom fish config
-    set -q XDG_CONFIG_HOME && set -l cConf $XDG_CONFIG_HOME/caelestia || set -l cConf $HOME/.config/caelestia
-    source $cConf/user-config.fish 2> /dev/null
 end
 
-# druk
+# This config used to source ~/.config/caelestia/user-config.fish. That path is
+# the active shell's settings dir, swapped between caelestia and cykler, and
+# cykler's copy has no user-config.fish — so `op`, `ee`, `vv`, `zd`, the fnm
+# hook and the editor vars silently vanished whenever cykler was active. dcli
+# owns the shell-agnostic config; the shell's dir is not a dependency.
+
+# Paths
 fish_add_path $HOME/.druk/bin
+fish_add_path $HOME/flutter/flutter/bin
+fish_add_path $HOME/.opencode/bin
+fish_add_path $HOME/.npm-global/bin
+fish_add_path $HOME/.local/bin
+
+# fnm
+command -v fnm &> /dev/null && fnm env --shell fish | source
 
 # bun
 set --export BUN_INSTALL "$HOME/.bun"

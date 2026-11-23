@@ -408,6 +408,26 @@ else
     bad "drift: hyprland.lua's plugin env drifted from variant_env()"
 fi
 
+# fish is dcli's, and shell-agnostic. It used to source the active shell's
+# ~/.config/caelestia/user-config.fish — a dir swapped between caelestia and
+# cykler — so under cykler (whose copy has no user-config.fish) `op`, `ee`,
+# `vv` and the fnm hook silently vanished. Keep the personal set in the repo.
+FISH_CONFIG="$REPO_DIR/dotfiles/fish/config.fish"
+if grep -qE '^[[:space:]]*source .*user-config\.fish' "$FISH_CONFIG"; then
+    bad "drift: fish config depends on the active shell's user-config.fish"
+else
+    ok "drift: fish config does not depend on the active shell's settings dir"
+fi
+fish_abbr_missing=""
+for a in op ee vv bt ff zd hrds reload gcn gf grr wt; do
+    grep -qE "^[[:space:]]*abbr ${a} " "$FISH_CONFIG" || fish_abbr_missing="$fish_abbr_missing $a"
+done
+if [ -z "$fish_abbr_missing" ]; then
+    ok "drift: fish config defines the abbrs every shell needs"
+else
+    bad "drift: fish config is missing abbrs:$fish_abbr_missing"
+fi
+
 # ── drift: ryoku's launch is defined once ───────────────────────────────────
 # launch-ryoku.sh owns the session PATH; setup-ryoku.sh builds into the same
 # directory, and both launch points (login, switch) must go through it.
