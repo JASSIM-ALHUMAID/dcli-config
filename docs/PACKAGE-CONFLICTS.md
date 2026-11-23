@@ -241,6 +241,30 @@ package ships `/usr/lib/systemd/user/dms.service`, which must stay disabled —
 `extra`, which started the experiment above. The packages moved overnight; this is
 why AGENTS.md says to run `scripts/doctor.sh` before trusting package docs.
 
+### 2026-11-23 — `sndio` 1.11 soname bump orphans AUR `libcava`
+
+The routine update moved `sndio` 1.10.0 -> 1.11.0, whose soname is
+`libsndio.so.9` (was `.so.7`). Repo packages (`cava`, `ffmpeg`) were rebuilt in
+the same transaction; the AUR package `libcava` 1.0.0-1 was not, and it is the
+only thing the Caelestia plugin needs from sndio:
+
+```
+libcaelestia-services.so -> libcava.so.1 -> libsndio.so.7 (gone)
+```
+
+Both caelestia and cykler then failed to load their plugin, surfacing as
+"Type ServiceLoader unavailable" / "Type Audio unavailable", with the real
+"cannot open shared object file" only in qs's log. Raw `qs -c caelestia -d`
+falls back to the unowned `/usr/lib/qt6/qml/Caelestia` leftover (see the
+2026-09-11 entry) and reports that path, which hides the user-built plugin.
+
+Fix: `paru -S --rebuild libcava` (the version is unchanged, so a plain
+reinstall skips it), then check `ldd /usr/lib/libcava.so.1` shows
+`libsndio.so.9`. `scripts/doctor.sh` now ldd-checks both variants' plugin trees
+and fails with the unresolved soname, so the next bump is caught before a
+launch fails. No Caelestia plugin rebuild is needed: it only needs
+`libcava.so.1`, whose soname did not change.
+
 ### Lessons
 
 The trigger is not always the cause (a latent fork bug sat harmless for six days until

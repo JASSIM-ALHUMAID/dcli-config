@@ -250,6 +250,34 @@ check_caelestia_variant() {
     esac
 }
 
+# ── caelestia / cykler plugin linkage ────────────────────────────────────────
+# A system soname bump (sndio 1.10 -> 1.11 on 2026-11-23) leaves the user-built
+# Caelestia plugin linking a library that no longer exists; the shell then dies
+# on "Type ServiceLoader unavailable", with the real cause only in qs's log. ldd
+# the chain here, before a launch has to fail. Both variants are checked: the
+# inactive one would fail the next switch.
+check_caelestia_linkage() {
+    local name env qml root unresolved
+    for name in caelestia cykler; do
+        env=$(variant_env "$name") || continue
+        read -r qml _ <<<"$env"
+        root="$qml/Caelestia"
+        [ -d "$root/lib" ] || continue
+        unresolved=$(
+            find "$root" -name '*.so' -type f -print0 2>/dev/null |
+                while IFS= read -r -d '' lib; do
+                    ldd "$lib" 2>/dev/null |
+                        sed -n 's/^[[:space:]]*\([^ ]* => not found\)$/\1/p'
+                done | sort -u
+        )
+        if [ -z "$unresolved" ]; then
+            ok "$name plugin: shared libraries resolve"
+        else
+            fail "$name plugin: $(echo "$unresolved" | tr '\n' ' ')— a soname bump orphaned a user-built link; rebuild the owning package (paru -S --rebuild <pkg>)"
+        fi
+    done
+}
+
 check_checkouts() {
     local entry dir what branch dirty
     for entry in "${CHECKOUTS[@]}"; do
@@ -445,6 +473,7 @@ check_active_shell
 check_dotfile_links
 check_shell_links
 check_caelestia_variant
+check_caelestia_linkage
 check_checkouts
 check_services
 check_stray_backups
