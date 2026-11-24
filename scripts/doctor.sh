@@ -402,7 +402,7 @@ check_sddm() {
 # Prompt and fastfetch follow the active shell (docs/ARCHITECTURE.md). WARN only:
 # a shell whose checkout is not installed simply keeps the previous config.
 check_terminal_theme() {
-    local cur tool link want worn theme theme_target wears="" id env candidate flag
+    local cur tool link want worn theme theme_target wears="" id env candidate flag selected
     cur=$(current_shell) || return
     for tool in starship fastfetch; do
         if [ "$tool" = starship ]; then link="$STARSHIP_LINK"; else link="$FASTFETCH_LINK"; fi
@@ -421,7 +421,12 @@ check_terminal_theme() {
             continue
         fi
         if [ -L "$link" ] && [ "$worn" = "$(readlink -m "$want")" ] && [ -e "$link" ]; then
-            ok "terminal: $tool follows $cur (main)"
+            # terminal_target resolves through the saved/one-shot channel, so
+            # the match is the selected row, not necessarily the default.
+            selected=$(terminal_variant_selected)
+            [ -n "$selected" ] || selected=$(terminal_variant_default)
+            flag=$(terminal_variant_field "$selected" flag) || flag=""
+            ok "terminal: $tool follows $cur ($selected, ${flag:-default})"
             continue
         fi
         # One row per canonical id; the one-shot env marker and flag come from

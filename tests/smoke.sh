@@ -1207,6 +1207,38 @@ if [ "$t_fallback_src" = "$t_fallback/xenon/starship.toml" ]; then
 else
     bad "terminal: pixel fallback resolved '$t_fallback_src'"
 fi
+# doctor must name the selected variant, not hardcode main: terminal_target
+# resolves through the saved/one-shot channel, so a worn pixel link is pixel's.
+# Extract the read-only check rather than running doctor's live-system checks.
+t_doctor_fn=$(mktemp /tmp/smoke-doctor-fn.XXXXXX)
+sed -n '/^check_terminal_theme()/,/^}/p' "$REPO_DIR/scripts/doctor.sh" >"$t_doctor_fn"
+t_doctor_state="$fixture_home/doctor-state"
+mkdir -p "$t_doctor_state"
+: >"$t_doctor_state/prefer-pixel"
+printf 'xenon\n' >"$t_home/.config/hypr/shells/active.conf"
+HOME="$t_home" TERMINAL_STATE_DIR="$t_doctor_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" xenon >/dev/null 2>&1
+t_doctor_check() {
+    HOME="$t_home" TERMINAL_STATE_DIR="$t_doctor_state" bash -c '
+        . "'"$REPO_DIR"'/scripts/lib/shell-common.sh" || exit 1
+        . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh" || exit 1
+        . "'"$REPO_DIR"'/scripts/lib/palette.sh" || exit 1
+        . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
+        ok() { printf "ok    %s\n" "$1"; }
+        warn() { printf "WARN  %s\n" "$1"; }
+        . "'"$t_doctor_fn"'" || exit 1
+        check_terminal_theme
+    ' 2>&1
+}
+t_doctor_saved=$(t_doctor_check)
+t_doctor_ambient=$(TERMINAL_PREFER_ALT_V3=1 t_doctor_check)
+rm -f "$t_doctor_fn"
+if grep -q 'fastfetch follows xenon (pixel, --pixel)' <<<"$t_doctor_saved" &&
+    grep -q 'fastfetch follows xenon (pixel, --pixel)' <<<"$t_doctor_ambient" &&
+    ! grep -q 'fastfetch follows xenon (main' <<<"$t_doctor_saved"; then
+    ok "doctor: saved and aliased one-shot pixel selections are reported by canonical id"
+else
+    bad "doctor: non-main selection mislabeled: saved='$t_doctor_saved' ambient='$t_doctor_ambient'"
+fi
 t_bad_dir="$fixture_home/term-bad"
 mkdir -p "$t_bad_dir/xenon"
 printf 'format = "{{nosuchkey}}"\n' >"$t_bad_dir/xenon/starship.toml"
