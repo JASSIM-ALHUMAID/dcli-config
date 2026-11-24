@@ -295,19 +295,22 @@ terminal_render_palette() {
   echo "$palette"
 }
 
-# terminal_render <shell> <template path>: fill the template (file or fastfetch
-# directory) from the shell's palette (and, for a theme, its {{live}} dir) into its rendered twin. Skipped when the
+# terminal_render <shell> <template path> [rendered path]: fill the template
+# (file or fastfetch directory) from the shell's palette (and, for a theme, its
+# {{live}} dir) into its rendered twin. The optional third argument is where a
+# --refresh must write to refresh a worn link in place (e.g. a legacy prefix);
+# otherwise the template's current render identity is used. Skipped when the
 # palette, the shell name (one dashboard serves caelestia and cykler) and the
 # template are unchanged since the last render (a cheap signature),
 # so --refresh can run on every terminal start. Atomic: a reader never sees a
 # half-written config, and an unfilled {{token}} fails the render instead of
 # shipping it. Either way the palette it wears is on record (terminal_keep_palette).
 terminal_render() {
-  local shell="$1" src="$2" out palette sig tmp k v hex f live="" live_escaped
+  local shell="$1" src="$2" out="${3:-}" palette sig tmp k v hex f live="" live_escaped
   local -a sed_args=()
   # One template serves caelestia and cykler; the rendered text names its shell.
   sed_args+=(-e "s/{{shell}}/$shell/g")
-  out=$(terminal_rendered_path "$src" "$shell")
+  [ -n "$out" ] || out=$(terminal_rendered_path "$src" "$shell")
   palette=$(palette_for "$shell" "$(shell_wallpaper "$shell")")
   case "$src" in
     "$TERMINAL_THEMES_DIR"/*)

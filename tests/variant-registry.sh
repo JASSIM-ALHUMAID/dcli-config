@@ -397,6 +397,50 @@ else
 fi
 printf 'none\n' >"$scripts_home/.config/hypr/shells/active.conf"
 
+# A still-worn legacy render prefix must be refreshed IN PLACE. --refresh never
+# moves a link, and render_id_for maps alt-v3 to pixel, whose source now renders
+# under pixel/; without an explicit destination the old link stays stale.
+reset_scripts_state
+rm -f "$scripts_home/.config/starship.toml"
+xenon_palette "#12ab34"
+printf 'xenon\n' >"$scripts_home/.config/hypr/shells/active.conf"
+legacy_worn="$scripts_state/render/alt-v3/xenon/fastfetch"
+seed_rc=0
+HOME="$scripts_home" TERMINAL_STATE_DIR="$scripts_state" \
+TERMINAL_DOTFILES_DIR="$terminal_root" bash -c '
+    . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh" || exit 1
+    . "'"$REPO_DIR"'/scripts/lib/palette.sh" || exit 1
+    . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
+    terminal_render xenon "$TERMINAL_DOTFILES_DIR/_pixel/xenon/fastfetch" || exit 1
+    mkdir -p "$TERMINAL_RENDER_DIR/alt-v3/xenon" || exit 1
+    mv "$TERMINAL_RENDER_DIR/pixel/xenon/fastfetch" "$TERMINAL_RENDER_DIR/alt-v3/xenon/fastfetch" || exit 1
+    for suffix in sig palette; do
+        src="$TERMINAL_RENDER_DIR/pixel/xenon/fastfetch.$suffix"
+        [ -e "$src" ] && mv "$src" "$TERMINAL_RENDER_DIR/alt-v3/xenon/fastfetch.$suffix"
+    done
+' || seed_rc=$?
+if [ "$seed_rc" -eq 0 ] && [ -f "$legacy_worn/config.jsonc" ]; then
+    ok "applier: legacy-prefix link fixture seeded"
+else
+    bad "applier: could not seed legacy-prefix link fixture (rc=$seed_rc)"
+fi
+ln -sfn "$legacy_worn" "$scripts_home/.config/fastfetch"
+before=$(cat "$legacy_worn/config.jsonc")
+link_before=$(readlink -f "$scripts_home/.config/fastfetch")
+xenon_palette "#fe0dcb"
+apply_quiet --refresh
+after=$(cat "$legacy_worn/config.jsonc")
+link_after=$(readlink -f "$scripts_home/.config/fastfetch")
+if [ "$before" != "$after" ] &&
+    printf '%s' "$after" | grep -q '38;2;254;13;203' &&
+    [ "$link_before" = "$legacy_worn" ] && [ "$link_after" = "$legacy_worn" ] &&
+    [ ! -e "$scripts_state/render/pixel/xenon/fastfetch" ]; then
+    ok "applier: --refresh re-renders a legacy-prefix link in place"
+else
+    bad "applier: --refresh did not refresh the legacy link in place (link $link_before -> $link_after)"
+fi
+printf 'none\n' >"$scripts_home/.config/hypr/shells/active.conf"
+
 # The preview's choices and sources come from the table too.
 help=$(preview_out --variant main --help)
 for id in $(terminal_variant_list); do

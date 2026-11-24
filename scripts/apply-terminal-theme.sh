@@ -238,7 +238,9 @@ if [ "$refresh" = 1 ]; then
             template=${pair%%$'\t'*}
         fi
         [ -e "$template" ] || continue
-        terminal_render "$palette_shell" "$template" >/dev/null || status=1
+        # Write to the path the link already wears: an old alt-v3/alt-v2 render
+        # prefix resolves to a new source path, but --refresh never moves links.
+        terminal_render "$palette_shell" "$template" "$worn" >/dev/null || status=1
     done
     exit "$status"
 fi
