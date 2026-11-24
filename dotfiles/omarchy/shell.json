@@ -1,5 +1,6 @@
 {
   "bar": {
+    "background": "glassy",
     "centerAnchor": "omarchy.clock",
     "layout": {
       "center": [
@@ -22,6 +23,8 @@
           "id": "omarchy.system-update"
         }
       ],
+      "centerBegin": [],
+      "centerEnd": [],
       "left": [
         {
           "id": "omarchy.menu"
@@ -53,15 +56,19 @@
           "id": "omarchy.power",
           "showPercentage": true
         }
-      ]
+      ],
+      "tray": []
     },
-    "position": "bottom",
-    "transparent": true
+    "position": "bottom"
   },
   "idle": {
     "lock": 500,
     "screensaver": 350
   },
-  "plugins": [],
+  "plugins": [
+    {
+      "id": "typecraft.omacast"
+    }
+  ],
   "version": 1
 }
