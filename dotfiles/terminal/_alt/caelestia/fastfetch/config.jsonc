@@ -60,7 +60,7 @@
     "break",
     {
       "type": "custom",
-      "format": "\u001b[38;2;{{tertiary.rgb}}m  󰙴  \u001b[38;2;{{outline.rgb}}mcaelestia · \u001b[0m\u001b[38;2;{{text.rgb}}m{$USER}\u001b[0m"
+      "format": "\u001b[38;2;{{tertiary.rgb}}m  󰙴  \u001b[38;2;{{outline.rgb}}m{{shell}} · \u001b[0m\u001b[38;2;{{text.rgb}}m{$USER}\u001b[0m"
     }
   ]
 }

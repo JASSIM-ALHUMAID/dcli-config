@@ -290,6 +290,8 @@ terminal_render_palette() {
 terminal_render() {
   local shell="$1" src="$2" out palette sig tmp k v hex f live="" live_escaped
   local -a sed_args=()
+  # One template serves caelestia and cykler; the rendered text names its shell.
+  sed_args+=(-e "s/{{shell}}/$shell/g")
   out=$(terminal_rendered_path "$src")
   palette=$(palette_for "$shell" "$(shell_wallpaper "$shell")")
   case "$src" in
@@ -298,7 +300,9 @@ terminal_render() {
       live="$TERMINAL_LIVE_DIR/${live%%/*}"
       ;;
   esac
-  sig=$( { echo "$palette"; [ -z "$live" ] || echo "live=$live"; find "$src" -type f -exec cat {} +; } | sha256sum | cut -c1-32)
+  # The shell is part of the signature too: the shared dashboard renders a
+  # different signature line for caelestia than for cykler.
+  sig=$( { echo "$palette"; echo "shell=$shell"; [ -z "$live" ] || echo "live=$live"; find "$src" -type f -exec cat {} +; } | sha256sum | cut -c1-32)
   if [ -e "$out" ] && [ "$(cat "$out.sig" 2>/dev/null)" = "$sig" ]; then
     terminal_keep_palette "$out" "$palette"
     return

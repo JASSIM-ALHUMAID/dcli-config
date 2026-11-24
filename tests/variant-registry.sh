@@ -138,6 +138,46 @@ assert_eq "registry: cykler main render identity" "main/cykler" "$(printf '%s' "
 assert_eq "registry: render path maps back to its shell" "xenon" \
   "$(terminal_variant_render_shell "$TERMINAL_STATE_DIR/render/main/xenon/starship.toml")"
 
+# ── On-disk layout (Task 2) ────────────────────────────────────────────────────
+# The registry module constructs paths but never checks them; the real tree is
+# the other half of the contract, so assert it against the checkout, not the
+# throwaway TERMINAL_DOTFILES_DIR fixture above.
+REGISTRY_SHELLS=(ambxst caelestia cykler dms end4 end4pc glyph noctalia omarchy ryoku xenon)
+LEGACY_SHELLS=(ambxst dms end4 end4pc noctalia xenon)
+terminal_root="$REPO_DIR/dotfiles/terminal"
+layout_gaps=""
+for shell in "${REGISTRY_SHELLS[@]}"; do
+  for rel in "$shell/fastfetch/config.jsonc" "$shell/starship.toml" \
+             "_pixel/$shell/fastfetch/config.jsonc"; do
+    [ -f "$terminal_root/$rel" ] || layout_gaps+=" $rel"
+  done
+done
+for shell in "${LEGACY_SHELLS[@]}"; do
+  rel="_legacy/$shell/fastfetch/config.jsonc"
+  [ -f "$terminal_root/$rel" ] || layout_gaps+=" $rel"
+done
+if [ -z "$layout_gaps" ]; then
+  ok "layout: every shell has a main greeting, prompt and pixel greeting; legacy kept for 6"
+else
+  bad "layout: missing files:$layout_gaps"
+fi
+
+if grep -qF '{{shell}}' "$terminal_root/_alt/caelestia/fastfetch/config.jsonc"; then
+  ok "layout: the caelestia dashboard template carries the {{shell}} token"
+else
+  bad "layout: the caelestia dashboard template lacks {{shell}}"
+fi
+
+for shell in caelestia cykler; do
+  src=$(terminal_variant_source main fastfetch "$shell")
+  case "$(printf '%s' "$src" | cut -f1)" in
+    */_alt/caelestia/fastfetch) ok "registry: main fastfetch for $shell reads the alt dashboard" ;;
+    *) bad "registry: main fastfetch source for $shell: $src" ;;
+  esac
+  assert_eq "registry: main fastfetch render identity for $shell" "main/$shell" \
+    "$(printf '%s' "$src" | cut -f2)"
+done
+
 # ── Verdict ────────────────────────────────────────────────────────────────────
 if [ "$failures" -eq 0 ]; then
   printf 'variant-registry: all checks passed\n'
