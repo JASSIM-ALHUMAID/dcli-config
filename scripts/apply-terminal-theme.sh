@@ -85,6 +85,10 @@ done
 oneshot_flags_text=$(IFS='|'; printf '%s' "${oneshot_flags[*]}")
 use_aliases_text=$(IFS=' '; printf '%s' "${use_aliases[*]}")
 
+# usage() is reachable mid-parse (an unknown flag), so the shell list it prints
+# must be loaded before the argument loop, not after it.
+load_registry || exit 1
+
 usage() {
     echo "usage: apply-terminal-theme.sh [--dry-run] [$theme_option_flag <name>|$oneshot_flags_text] <${KNOWN[*]// /|}> | --refresh | --use <id|alias>" >&2
     echo "variants: $(terminal_variant_list | tr '\n' ' ')(aliases: $use_aliases_text)" >&2
@@ -140,7 +144,6 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-load_registry || exit 1
 if [ "$theme_flag_given" = 1 ]; then
     require_theme "$theme_flag"
     export TERMINAL_THEME="$theme_flag"

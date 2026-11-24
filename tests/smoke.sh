@@ -1137,6 +1137,9 @@ if [ -n "$t_old_sig" ] && t_apply --refresh &&
 else
     bad "terminal: --refresh did not refresh the old alt-v3 link in place"
 fi
+# The old prefix was only a fixture; leaving it behind would make later legs
+# look like a stale link survived a switch.
+rm -rf "$t_old_prefix" "$t_old_prefix.sig" "$t_old_prefix.palette"
 t_apply xenon
 if [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/xenon/starship.toml" ] &&
     [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/main/xenon/fastfetch" ]; then
@@ -1230,6 +1233,9 @@ t_doctor_check() {
     ' 2>&1
 }
 t_doctor_saved=$(t_doctor_check)
+# The ambient leg must prove the env alias on its own; a saved prefer-pixel
+# would select pixel in both legs and hide a broken alias path.
+rm -f "$t_doctor_state"/prefer-*
 t_doctor_ambient=$(TERMINAL_PREFER_ALT_V3=1 t_doctor_check)
 rm -f "$t_doctor_fn"
 if grep -q 'fastfetch follows xenon (pixel, --pixel)' <<<"$t_doctor_saved" &&

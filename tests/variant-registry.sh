@@ -103,6 +103,10 @@ assert_eq "registry: saved pixel outranks saved alt" "pixel" "$(terminal_variant
 rm -f "$TERMINAL_STATE_DIR"/prefer-*
 : >"$TERMINAL_STATE_DIR/prefer-pixel"
 assert_eq "registry: one-shot alt beats saved pixel" "alt" "$(TERMINAL_PREFER_ALT=1 terminal_variant_selected)"
+# A saved alias from the table works like its canonical state file.
+rm -f "$TERMINAL_STATE_DIR"/prefer-*
+: >"$TERMINAL_STATE_DIR/prefer-alt-v3"
+assert_eq "registry: saved prefer-alt-v3 alias selects pixel" "pixel" "$(terminal_variant_selected)"
 
 # A saved theme whose templates have vanished is ignored in every channel.
 rm -f "$TERMINAL_STATE_DIR"/prefer-*
@@ -157,8 +161,14 @@ for shell in "${LEGACY_SHELLS[@]}"; do
   rel="_legacy/$shell/fastfetch/config.jsonc"
   [ -f "$terminal_root/$rel" ] || layout_gaps+=" $rel"
 done
+# Four of the six legacy shells keep a committed prompt; end4/end4pc defer upstream.
+LEGACY_PROMPT_SHELLS=(ambxst dms noctalia xenon)
+for shell in "${LEGACY_PROMPT_SHELLS[@]}"; do
+  rel="_legacy/$shell/starship.toml"
+  [ -f "$terminal_root/$rel" ] || layout_gaps+=" $rel"
+done
 if [ -z "$layout_gaps" ]; then
-  ok "layout: every shell has a main greeting, prompt and pixel greeting; legacy kept for 6"
+  ok "layout: every shell has a main greeting, prompt and pixel greeting; legacy kept for 6 (4 with prompts)"
 else
   bad "layout: missing files:$layout_gaps"
 fi
@@ -167,6 +177,29 @@ if grep -qF '{{shell}}' "$terminal_root/_alt/caelestia/fastfetch/config.jsonc"; 
   ok "layout: the caelestia dashboard template carries the {{shell}} token"
 else
   bad "layout: the caelestia dashboard template lacks {{shell}}"
+fi
+
+# One template must render two distinct signature lines: the shell name is part
+# of the output, not just of the render path. Render both into the fixture.
+render_sig_dir="$fixture/render-sigs"
+mkdir -p "$render_sig_dir"
+for shell in caelestia cykler; do
+  if ! HOME="$fixture/home" TERMINAL_DOTFILES_DIR="$terminal_root" TERMINAL_STATE_DIR="$render_sig_dir" bash -c '
+    . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh" || exit 1
+    . "'"$REPO_DIR"'/scripts/lib/palette.sh" || exit 1
+    . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
+    terminal_render "'"$shell"'" "$TERMINAL_DOTFILES_DIR/_alt/caelestia/fastfetch"
+  ' >/dev/null 2>&1; then
+    bad "layout: could not render the shared dashboard for $shell"
+  fi
+done
+sig_cael=$(grep -F '󰙴' "$render_sig_dir/render/main/caelestia/fastfetch/config.jsonc" 2>/dev/null || true)
+sig_cyk=$(grep -F '󰙴' "$render_sig_dir/render/main/cykler/fastfetch/config.jsonc" 2>/dev/null || true)
+if [ -n "$sig_cael" ] && [ -n "$sig_cyk" ] && [ "$sig_cael" != "$sig_cyk" ] &&
+    grep -qF 'caelestia ·' <<<"$sig_cael" && grep -qF 'cykler ·' <<<"$sig_cyk"; then
+  ok "layout: {{shell}} renders distinct caelestia/cykler signature lines"
+else
+  bad "layout: {{shell}} signatures collided (caelestia='$sig_cael', cykler='$sig_cyk')"
 fi
 
 for shell in caelestia cykler; do
@@ -232,6 +265,9 @@ assert_eq "render: pixel render path maps back to its shell" "xenon" \
   "$(terminal_variant_render_shell "$resolver_render/pixel/xenon/starship.toml")"
 assert_eq "render: old alt-v3 render path maps back to its shell" "xenon" \
   "$(terminal_variant_render_shell "$resolver_render/alt-v3/xenon/starship.toml")"
+# paint-terminal-art.sh resolves a theme's rendered greeting with one argument.
+assert_eq "resolver: one-arg theme rendered path" "$resolver_render/theme/transit/fastfetch" \
+  "$(terminal_rendered_path "$resolver_root/_themes/transit/fastfetch")"
 
 # Upstream has no dcli template: the resolver must bypass the table and read the
 # UPSTREAM_* tables directly, both when forced and as the final fallback. A

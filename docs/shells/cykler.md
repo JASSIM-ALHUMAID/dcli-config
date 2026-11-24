@@ -129,6 +129,6 @@ upstream-dots deploy): it `place_dir`s over `~/.config/hypr`, which here is a
   from `dotfiles/terminal/_alt/caelestia/`: the template's signature uses
   `{{shell}}`, so one file yields both greetings while the render identity stays
   under `main/<shell>/`, and `--alt` is a harmless no-op on the pair. Its pixel
-  greeting lives in `_pixel/cykler/` (the old aurora art) and the temporary backup
+  greeting lives in `_pixel/cykler/` (the old notch art) and the temporary backup
   of the old main in `_legacy/cykler/`; `alt-v2` / `alt-v3` survive only as aliases
   for `main` / `pixel` in `scripts/lib/terminal-variants.sh`.

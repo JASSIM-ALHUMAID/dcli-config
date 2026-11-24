@@ -88,7 +88,7 @@ terminal_variant_field() {
 
 # A theme name is validated here, not through terminal_theme_exists: this module
 # is sourced by terminal-theme.sh, so calling back into it would be circular.
-# Only --quiet is silent; the loud path warns once at the caller's request.
+# Only --quiet is silent; the loud path warns whenever the name is unusable.
 terminal_variant_theme_name() {
   local quiet=0 name="" origin
   [ "${1:-}" = --quiet ] && quiet=1
