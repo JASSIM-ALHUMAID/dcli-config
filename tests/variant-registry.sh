@@ -1,0 +1,118 @@
+#!/bin/bash
+# Focused gate for scripts/lib/terminal-variants.sh: the declarative table and
+# its small interface. Self-contained fixture state so it never touches state/.
+# Callers own `set -euo pipefail`; this gate uses the smoke suite's `set -u` style.
+
+set -u
+
+REPO_DIR=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+MODULE="$REPO_DIR/scripts/lib/terminal-variants.sh"
+
+failures=0
+ok() { printf 'ok   %s\n' "$1"; }
+bad() { printf 'FAIL %s\n' "$1"; failures=$((failures + 1)); }
+
+assert_eq() { # <label> <expected> <actual>
+  if [ "$2" = "$3" ]; then
+    ok "$1"
+  else
+    bad "$1 (expected '$2', got '$3')"
+  fi
+}
+
+# ── Fixture ────────────────────────────────────────────────────────────────────
+fixture=$(mktemp -d)
+trap 'rm -rf "$fixture"' EXIT
+export TERMINAL_STATE_DIR="$fixture/state"
+export TERMINAL_DOTFILES_DIR="$fixture/dotfiles"
+mkdir -p "$TERMINAL_STATE_DIR" "$TERMINAL_DOTFILES_DIR/_themes/transit/fastfetch"
+: >"$TERMINAL_DOTFILES_DIR/_themes/transit/starship.toml"
+: >"$TERMINAL_DOTFILES_DIR/_themes/transit/fastfetch/config.jsonc"
+# A caller's exported preference must not bleed into these fixtures.
+unset TERMINAL_THEME TERMINAL_PREFER_UPSTREAM TERMINAL_PREFER_PIXEL TERMINAL_PREFER_ALT TERMINAL_PREFER_LEGACY
+unset TERMINAL_PREFER_ALT_V2 TERMINAL_PREFER_ALT_V3
+
+# The path is resolved at runtime, so shellcheck cannot follow the source.
+# shellcheck disable=SC1090,SC1091
+if ! . "$MODULE"; then
+  bad "cannot source $MODULE"
+  printf 'variant-registry: %s failure(s)\n' "$failures"
+  exit 1
+fi
+
+# ── Assertions ─────────────────────────────────────────────────────────────────
+assert_eq "registry: canonical ids in precedence order" \
+  "upstream theme pixel main alt legacy" "$(terminal_variant_list)"
+assert_eq "registry: default is main" "main" "$(terminal_variant_default)"
+
+resolve_ok() { # <token> <expected>
+  local got
+  if got=$(terminal_variant_resolve "$1"); then
+    assert_eq "registry: resolve '$1'" "$2" "$got"
+  else
+    bad "registry: resolve '$1' (expected '$2', exited 1)"
+  fi
+}
+resolve_ok alt-v2 main
+resolve_ok --alt-v2 main
+resolve_ok prefer-alt-v2 main
+resolve_ok TERMINAL_PREFER_ALT_V2 main
+resolve_ok alt-v3 pixel
+resolve_ok --alt-v3 pixel
+resolve_ok prefer-alt-v3 pixel
+resolve_ok TERMINAL_PREFER_ALT_V3 pixel
+resolve_ok theme:transit theme
+if terminal_variant_resolve not-a-variant >/dev/null 2>&1; then
+  bad "registry: unknown token was accepted"
+else
+  ok "registry: unknown token exits 1"
+fi
+
+assert_eq "registry: pixel prompt-from is main" "main" "$(terminal_variant_field pixel prompt-from)"
+assert_eq "registry: main render-prefix is main" "main" "$(terminal_variant_field main render-prefix)"
+assert_eq "registry: upstream rank is 0" "0" "$(terminal_variant_field upstream rank)"
+assert_eq "registry: legacy state file is prefer-legacy" "prefer-legacy" "$(terminal_variant_field legacy state)"
+
+# One-shot channel wins over any saved state, whatever the ranks.
+: >"$TERMINAL_STATE_DIR/prefer-alt"
+assert_eq "registry: one-shot pixel beats saved alt" "pixel" "$(TERMINAL_PREFER_PIXEL=1 terminal_variant_selected)"
+# Within the saved channel the lower rank wins.
+rm -f "$TERMINAL_STATE_DIR"/prefer-*
+: >"$TERMINAL_STATE_DIR/prefer-pixel"
+: >"$TERMINAL_STATE_DIR/prefer-alt"
+assert_eq "registry: saved pixel outranks saved alt" "pixel" "$(terminal_variant_selected)"
+# A one-shot alt beats a standing pixel choice.
+rm -f "$TERMINAL_STATE_DIR"/prefer-*
+: >"$TERMINAL_STATE_DIR/prefer-pixel"
+assert_eq "registry: one-shot alt beats saved pixel" "alt" "$(TERMINAL_PREFER_ALT=1 terminal_variant_selected)"
+
+assert_eq "registry: theme name from env" "transit" "$(TERMINAL_THEME=transit terminal_variant_theme_name)"
+assert_eq "registry: bogus theme name is empty" "" "$(TERMINAL_THEME=bogus terminal_variant_theme_name --quiet)"
+
+# A source is a source path plus a render identity, as two tab-separated fields.
+src=$(terminal_variant_source main starship xenon)
+tabs=$(printf '%s' "$src" | tr -cd '\t' | wc -c | tr -d '[:space:]')
+assert_eq "registry: source prints two tab-separated fields" "1" "$tabs"
+assert_eq "registry: main starship render identity" "main/xenon" "$(printf '%s' "$src" | cut -f2)"
+case "$(printf '%s' "$src" | cut -f1)" in
+  */xenon/starship.toml) ok "registry: main starship source is the bare shell dir" ;;
+  *) bad "registry: main starship source path: $src" ;;
+esac
+src=$(terminal_variant_source main starship caelestia)
+assert_eq "registry: caelestia main render identity" "main/caelestia" "$(printf '%s' "$src" | cut -f2)"
+case "$(printf '%s' "$src" | cut -f1)" in
+  */_alt/caelestia/starship.toml) ok "registry: caelestia main reads the alt dashboard" ;;
+  *) bad "registry: caelestia main source path: $src" ;;
+esac
+src=$(terminal_variant_source main starship cykler)
+assert_eq "registry: cykler main render identity" "main/cykler" "$(printf '%s' "$src" | cut -f2)"
+assert_eq "registry: render path maps back to its shell" "xenon" \
+  "$(terminal_variant_render_shell "$TERMINAL_STATE_DIR/render/main/xenon/starship.toml")"
+
+# ── Verdict ────────────────────────────────────────────────────────────────────
+if [ "$failures" -eq 0 ]; then
+  printf 'variant-registry: all checks passed\n'
+  exit 0
+fi
+printf 'variant-registry: %s failure(s)\n' "$failures"
+exit 1

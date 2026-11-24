@@ -947,6 +947,13 @@ else
     bad "sddm: switch-shell.sh SDDM hook or dry-run plan line missing"
 fi
 
+# ── terminal: the declarative variant registry (focused gate) ─────────────────
+if t_variants=$(bash "$REPO_DIR/tests/variant-registry.sh" 2>&1); then
+    ok "terminal: variant registry focused gate passes"
+else
+    bad "terminal: variant registry gate: $t_variants"
+fi
+
 # ── terminal: every shell has a prompt and a fastfetch config ────────────────
 # Static: each registry shell resolves to an upstream path (read live from its
 # checkout) or a committed dotfiles/terminal template. Every template (main and
