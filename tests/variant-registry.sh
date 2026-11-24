@@ -1,6 +1,7 @@
 #!/bin/bash
 # Focused gate for scripts/lib/terminal-variants.sh: the declarative table and
-# its small interface. Self-contained fixture state so it never touches state/.
+# its small interface, plus the resolver in lib/terminal-theme.sh that consumes
+# it. Self-contained fixture state so it never touches state/.
 # Callers own `set -euo pipefail`; this gate uses the smoke suite's `set -u` style.
 
 set -u
@@ -177,6 +178,83 @@ for shell in caelestia cykler; do
   assert_eq "registry: main fastfetch render identity for $shell" "main/$shell" \
     "$(printf '%s' "$src" | cut -f2)"
 done
+
+# ── Resolver (Task 3) ──────────────────────────────────────────────────────────
+# terminal-theme.sh is the caller-facing resolver; every variant decision must
+# come from the registry. The fake dotfiles above only exercises the table, so
+# these assertions use the real read-only tree with a separate throwaway state
+# directory.
+export TERMINAL_DOTFILES_DIR="$terminal_root"
+export TERMINAL_STATE_DIR="$fixture/resolver-state"
+mkdir -p "$TERMINAL_STATE_DIR"
+unset TERMINAL_THEME TERMINAL_PREFER_UPSTREAM TERMINAL_PREFER_PIXEL TERMINAL_PREFER_ALT TERMINAL_PREFER_LEGACY
+unset TERMINAL_PREFER_ALT_V2 TERMINAL_PREFER_ALT_V3
+# shellcheck disable=SC1090,SC1091
+. "$REPO_DIR/scripts/lib/terminal-theme.sh" || {
+  bad "cannot source terminal-theme.sh"
+  printf 'variant-registry: %s failure(s)\n' "$failures"
+  exit 1
+}
+
+resolver_state="$TERMINAL_STATE_DIR"
+resolver_root="$TERMINAL_DOTFILES_DIR"
+resolver_render="$TERMINAL_RENDER_DIR"
+clean_state() { rm -f "$resolver_state"/prefer-* "$resolver_state/theme"; }
+
+clean_state
+assert_eq "resolver: default starship is main" \
+  "$resolver_root/xenon/starship.toml" "$(terminal_source starship xenon)"
+assert_eq "resolver: the alt-v2 alias stays on main" \
+  "$resolver_root/xenon/starship.toml" "$(TERMINAL_PREFER_ALT_V2=1 terminal_source starship xenon)"
+assert_eq "resolver: the pixel greeting is the pixel template" \
+  "$resolver_root/_pixel/xenon/fastfetch" "$(TERMINAL_PREFER_ALT_V3=1 terminal_source fastfetch xenon)"
+assert_eq "resolver: the pixel prompt inherits main" \
+  "$resolver_root/xenon/starship.toml" "$(TERMINAL_PREFER_ALT_V3=1 terminal_source starship xenon)"
+assert_eq "resolver: the legacy greeting is the legacy template" \
+  "$resolver_root/_legacy/xenon/fastfetch" "$(TERMINAL_PREFER_LEGACY=1 terminal_source fastfetch xenon)"
+for shell in caelestia cykler; do
+  assert_eq "resolver: $shell fastfetch reads the dashboard source" \
+    "$resolver_root/_alt/caelestia/fastfetch" "$(terminal_source fastfetch "$shell")"
+  assert_eq "resolver: $shell dashboard renders under main" \
+    "$resolver_render/main/$shell/fastfetch" \
+    "$(terminal_rendered_path "$resolver_root/_alt/caelestia/fastfetch" "$shell")"
+  assert_eq "resolver: $shell dashboard file renders under main" \
+    "$resolver_render/main/$shell/fastfetch/config.jsonc" \
+    "$(terminal_rendered_path "$resolver_root/_alt/caelestia/fastfetch/config.jsonc" "$shell")"
+done
+assert_eq "resolver: legacy renders under legacy" \
+  "$resolver_render/legacy/xenon/fastfetch" \
+  "$(terminal_rendered_path "$resolver_root/_legacy/xenon/fastfetch")"
+assert_eq "resolver: pixel renders under pixel" \
+  "$resolver_render/pixel/xenon/fastfetch" \
+  "$(terminal_rendered_path "$resolver_root/_pixel/xenon/fastfetch")"
+assert_eq "render: pixel render path maps back to its shell" "xenon" \
+  "$(terminal_variant_render_shell "$resolver_render/pixel/xenon/starship.toml")"
+assert_eq "render: old alt-v3 render path maps back to its shell" "xenon" \
+  "$(terminal_variant_render_shell "$resolver_render/alt-v3/xenon/starship.toml")"
+
+# Upstream has no dcli template: the resolver must bypass the table and read the
+# UPSTREAM_* tables directly, both when forced and as the final fallback. A
+# fixture HOME and dotfiles tree keep the tables under the test's control.
+mkdir -p "$fixture/home/.local/share/caelestia/fastfetch" "$fixture/empty-dotfiles"
+: >"$fixture/home/.local/share/caelestia/starship.toml"
+: >"$fixture/home/.local/share/caelestia/fastfetch/config.jsonc"
+upstream_check() { # <label> <expected> <body run in the fixture shell>
+  local got
+  got=$(HOME="$fixture/home" TERMINAL_STATE_DIR="$resolver_state" \
+    TERMINAL_DOTFILES_DIR="$fixture/empty-dotfiles" bash -c '
+      unset TERMINAL_THEME TERMINAL_PREFER_UPSTREAM TERMINAL_PREFER_PIXEL TERMINAL_PREFER_ALT TERMINAL_PREFER_LEGACY
+      unset TERMINAL_PREFER_ALT_V2 TERMINAL_PREFER_ALT_V3
+      . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
+      '"$3") || { bad "$1 (no source)"; return; }
+  assert_eq "$1" "$2" "$got"
+}
+upstream_check "resolver: upstream one-shot bypasses the template tree" \
+  "$fixture/home/.local/share/caelestia/starship.toml" \
+  'TERMINAL_PREFER_UPSTREAM=1 terminal_source starship caelestia'
+upstream_check "resolver: a missing template falls back to upstream" \
+  "$fixture/home/.local/share/caelestia/fastfetch" \
+  'terminal_source fastfetch caelestia'
 
 # ── Verdict ────────────────────────────────────────────────────────────────────
 if [ "$failures" -eq 0 ]; then

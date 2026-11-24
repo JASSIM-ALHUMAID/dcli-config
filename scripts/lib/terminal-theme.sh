@@ -3,31 +3,15 @@
 # apply-terminal-theme.sh, doctor.sh and tests/smoke.sh — one home for "which
 # file does shell X wear", so the three never disagree.
 #
-# Resolution order, per shell and per tool:
-#   0. dotfiles/terminal/_themes/<name>/{starship.toml,fastfetch/} — a THEME is
-#      shell-independent and wins over every layer below. It is worn when
-#      TERMINAL_THEME=<name> is set (apply-terminal-theme.sh --theme, one switch)
-#      or state/terminal/theme names it (--use theme:<name>, standing). Any
-#      one-shot --alt/--alt-v2/--alt-v3 beats a standing theme; a standing theme
-#      that no longer exists is warned about once and skipped, so a deleted theme
-#      can never break the prompt. A theme template may use {{live}}: the
-#      directory state/terminal/live/<name>, where its generators keep art.
-#   1. dotfiles/terminal/<shell>/{starship.toml,fastfetch/}  — ours, committed,
-#      only for shells that ship no config of their own
-#   2. the shell's own upstream copy, read in place from its checkout so
-#      update-shells.sh keeps it current
-# dotfiles/terminal/_alt/<shell>/ holds opt-in alternates for the upstream
-# shells; TERMINAL_PREFER_ALT=1 (apply-terminal-theme.sh --alt, one switch) or
-# the persistent state/terminal/prefer-alt flag (--use alt) puts them first.
-# dotfiles/terminal/_alt-v2/<shell>/ is the second, hand-built alternate layer;
-# it exists for every registry shell, and TERMINAL_PREFER_ALT_V2=1 (--alt-v2) or
-# state/terminal/prefer-alt-v2 (--use alt-v2) puts it first, ahead of _alt. A
-# one-shot --alt still beats a standing alt-v2 choice; with neither one-shot set,
-# a saved alt-v2 flag beats a saved alt flag.
-# dotfiles/terminal/_alt-v3/<shell>/fastfetch/ is the pixel-art edition of alt-v2:
-# the same greeting with a half-block pixel logo (logo.txt) in place of the
-# image. It holds fastfetch only; its prompt is alt-v2's. TERMINAL_PREFER_ALT_V3=1
-# (--alt-v3) or state/terminal/prefer-alt-v3 (--use alt-v3) puts it first.
+# Which variant is worn, its precedence, its source path and its rendered path
+# all come from lib/terminal-variants.sh: this file only turns that decision
+# into the concrete file to link, falling back from a missing variant template
+# to main and then to the shell's own checkout (upstream has no template).
+# Themes are shell-independent: dotfiles/terminal/_themes/<name>/ with both
+# templates wins over the variant layers, while a one-shot --pixel/--alt beats
+# a standing theme. A vanished saved theme is warned about once and skipped, so
+# a deleted theme can never break the prompt. A theme template may use {{live}}:
+# the directory state/terminal/live/<name>, where its generators keep art.
 #
 # Ours are TEMPLATES, never linked directly: most of these shells are Material
 # You and recolour themselves from the wallpaper, so {{key}} (#rrggbb) and
@@ -41,6 +25,10 @@
 
 TERMINAL_LIB_DIR=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
 TERMINAL_DOTFILES_DIR="${TERMINAL_DOTFILES_DIR:-$(readlink -f "$TERMINAL_LIB_DIR/../../dotfiles/terminal")}"
+
+# The table owns variant ids, state files, precedence and source paths.
+# shellcheck source=lib/terminal-variants.sh disable=SC1091
+. "$TERMINAL_LIB_DIR/terminal-variants.sh" || return 1
 
 # Links the switcher owns. Fish reads both on every prompt / greeting. Read by
 # the sourcing scripts, which shellcheck cannot see.
@@ -79,10 +67,15 @@ declare -A UPSTREAM_FASTFETCH_EXTRAS=(
 # Where composed and rendered configs live (gitignored with the rest of state/).
 TERMINAL_STATE_DIR="${TERMINAL_STATE_DIR:-$(readlink -f "$TERMINAL_LIB_DIR/../../state")/terminal}"
 TERMINAL_RENDER_DIR="$TERMINAL_STATE_DIR/render"
+# The applier still writes these paths by name; the table owns them from Task 4.
+# shellcheck disable=SC2034
 TERMINAL_PREFER_ALT_FLAG="$TERMINAL_STATE_DIR/prefer-alt"
+# shellcheck disable=SC2034
 TERMINAL_PREFER_ALT_V2_FLAG="$TERMINAL_STATE_DIR/prefer-alt-v2"
+# shellcheck disable=SC2034
 TERMINAL_PREFER_ALT_V3_FLAG="$TERMINAL_STATE_DIR/prefer-alt-v3"
 TERMINAL_THEMES_DIR="$TERMINAL_DOTFILES_DIR/_themes"
+# shellcheck disable=SC2034
 TERMINAL_THEME_FILE="$TERMINAL_STATE_DIR/theme"
 TERMINAL_LIVE_DIR="$TERMINAL_STATE_DIR/live"
 
@@ -114,100 +107,65 @@ terminal_live_art() {
   case "$live" in /*) echo "$live" ;; *) return 1 ;; esac
 }
 
-terminal_alt_oneshot() {
-  [ "${TERMINAL_PREFER_ALT_V3:-0}" = 1 ] || [ "${TERMINAL_PREFER_ALT_V2:-0}" = 1 ] || [ "${TERMINAL_PREFER_ALT:-0}" = 1 ]
-}
-
-# terminal_theme_choice [--quiet]: prints the theme to wear, or nothing. The
-# one-shot TERMINAL_THEME beats everything, a one-shot alt flag beats a saved
-# theme. A name that is not a theme warns on stderr and is ignored; --quiet
-# silences that for the resolver, which asks on every call (the apply script
-# asks once, loudly, up front).
+# terminal_theme_choice [--quiet]: the one-time warning hook for the applier.
+# The table validates the name and owns the one-shot/saved channel rule.
 terminal_theme_choice() {
-  local quiet=0 name="" origin
-  [ "${1:-}" = --quiet ] && quiet=1
-  if [ -n "${TERMINAL_THEME:-}" ]; then
-    name=$TERMINAL_THEME origin="unknown theme '$TERMINAL_THEME'"
-  elif terminal_alt_oneshot || [ ! -f "$TERMINAL_THEME_FILE" ]; then
-    return 0
-  else
-    IFS= read -r name <"$TERMINAL_THEME_FILE" || true
-    name=${name//[[:space:]]/}
-    origin="saved theme '$name' no longer exists"
-  fi
-  [ -n "$name" ] || return 0
-  if terminal_theme_exists "$name"; then
-    echo "$name"
-  elif [ "$quiet" = 0 ]; then
-    echo "!! terminal: $origin — ignoring it" >&2
-  fi
+  terminal_variant_theme_name "$@"
 }
-
-# A one-shot flag on this invocation beats a saved preference; between saved
-# preferences the newest layer wins. That keeps `--alt` meaningful even while the
-# standing choice is alt-v2.
-terminal_alt_choice() {
-  if [ "${TERMINAL_PREFER_ALT_V3:-0}" = 1 ]; then
-    echo alt-v3
-  elif [ "${TERMINAL_PREFER_ALT_V2:-0}" = 1 ]; then
-    echo alt-v2
-  elif [ "${TERMINAL_PREFER_ALT:-0}" = 1 ]; then
-    echo alt
-  elif [ -e "$TERMINAL_PREFER_ALT_V3_FLAG" ]; then
-    echo alt-v3
-  elif [ -e "$TERMINAL_PREFER_ALT_V2_FLAG" ]; then
-    echo alt-v2
-  elif [ -e "$TERMINAL_PREFER_ALT_FLAG" ]; then
-    echo alt
-  fi
-}
-
-terminal_prefers_alt() { [ "$(terminal_alt_choice)" = alt ]; }
-terminal_prefers_alt_v2() { [ "$(terminal_alt_choice)" = alt-v2 ]; }
-terminal_prefers_alt_v3() { [ "$(terminal_alt_choice)" = alt-v3 ]; }
 
 # ── Resolver ─────────────────────────────────────────────────────────────────
+# terminal_source__exists <tool> <path>: the table constructs paths but never
+# checks them, so the concrete file a tool reads must be tested before use.
+terminal_source__exists() {
+  case "$1" in
+    starship) [ -f "$2" ] ;;
+    fastfetch) [ -f "$2/config.jsonc" ] ;;
+    *) return 1 ;;
+  esac
+}
+
+# terminal_source__variant <id> <tool> <shell>: a registry source, only when its
+# template is actually installed for this shell and tool.
+terminal_source__variant() {
+  local pair src
+  pair=$(terminal_variant_source "$1" "$2" "$3") || return 1
+  src=${pair%%$'\t'*}
+  terminal_source__exists "$2" "$src" || return 1
+  echo "$src"
+}
+
+# terminal_source__upstream <tool> <shell>: the shell's own checkout, read in
+# place so update-shells.sh keeps it current. Upstream has no dcli template.
+terminal_source__upstream() {
+  local tool="$1" shell="$2" upstream
+  if [ "$tool" = starship ]; then
+    upstream=${UPSTREAM_STARSHIP[$shell]:-}
+    [ -n "$upstream" ] && [ -f "$upstream" ] || return 1
+    echo "$upstream"
+  else
+    upstream=${UPSTREAM_FASTFETCH[$shell]:-}
+    [ -n "$upstream" ] && [ -f "$upstream/config.jsonc" ] || return 1
+    if [ -n "${UPSTREAM_FASTFETCH_EXTRAS[$shell]:-}" ]; then
+      # Extras need a composed directory; terminal_compose_fastfetch fills it.
+      echo "$TERMINAL_STATE_DIR/fastfetch/$shell"
+    else
+      echo "$upstream"
+    fi
+  fi
+}
+
 # terminal_source <starship|fastfetch> <shell>: prints the path to link and
 # returns 0, or returns 1 when no candidate exists (checkout not installed yet).
 terminal_source() {
-  local tool="$1" shell="$2" theme ours upstream alt="$TERMINAL_DOTFILES_DIR/_alt/$2" alt2="$TERMINAL_DOTFILES_DIR/_alt-v2/$2" alt3="$TERMINAL_DOTFILES_DIR/_alt-v3/$2"
-  theme=$(terminal_theme_choice --quiet)
-  if [ -n "$theme" ]; then
-    if [ "$tool" = starship ]; then echo "$TERMINAL_THEMES_DIR/$theme/starship.toml"; else echo "$TERMINAL_THEMES_DIR/$theme/fastfetch"; fi
-    return 0
+  local tool="$1" shell="$2" id default
+  id=$(terminal_variant_selected) || return 1
+  default=$(terminal_variant_default) || return 1
+  [ -n "$id" ] || id=$default
+  if [ "$id" != upstream ]; then
+    if terminal_source__variant "$id" "$tool" "$shell"; then return 0; fi
+    if [ "$id" != "$default" ] && terminal_source__variant "$default" "$tool" "$shell"; then return 0; fi
   fi
-  # alt-v3 owns the greeting only; its prompt is alt-v2's.
-  if terminal_prefers_alt_v3; then
-    [ "$tool" = fastfetch ] && [ -f "$alt3/fastfetch/config.jsonc" ] && { echo "$alt3/fastfetch"; return 0; }
-  fi
-  if terminal_prefers_alt_v2 || terminal_prefers_alt_v3; then
-    [ "$tool" = starship ] && [ -f "$alt2/starship.toml" ] && { echo "$alt2/starship.toml"; return 0; }
-    [ "$tool" = fastfetch ] && [ -f "$alt2/fastfetch/config.jsonc" ] && { echo "$alt2/fastfetch"; return 0; }
-  fi
-  if terminal_prefers_alt; then
-    [ "$tool" = starship ] && [ -f "$alt/starship.toml" ] && { echo "$alt/starship.toml"; return 0; }
-    [ "$tool" = fastfetch ] && [ -f "$alt/fastfetch/config.jsonc" ] && { echo "$alt/fastfetch"; return 0; }
-  fi
-  if [ "$tool" = starship ]; then
-    ours="$TERMINAL_DOTFILES_DIR/$shell/starship.toml"
-    upstream="${UPSTREAM_STARSHIP[$shell]:-}"
-    [ -f "$ours" ] && { echo "$ours"; return 0; }
-    [ -n "$upstream" ] && [ -f "$upstream" ] && { echo "$upstream"; return 0; }
-  else
-    ours="$TERMINAL_DOTFILES_DIR/$shell/fastfetch"
-    upstream="${UPSTREAM_FASTFETCH[$shell]:-}"
-    [ -f "$ours/config.jsonc" ] && { echo "$ours"; return 0; }
-    if [ -n "$upstream" ] && [ -f "$upstream/config.jsonc" ]; then
-      # Extras need a composed directory; terminal_compose_fastfetch fills it.
-      if [ -n "${UPSTREAM_FASTFETCH_EXTRAS[$shell]:-}" ]; then
-        echo "$TERMINAL_STATE_DIR/fastfetch/$shell"
-      else
-        echo "$upstream"
-      fi
-      return 0
-    fi
-  fi
-  return 1
+  terminal_source__upstream "$tool" "$shell"
 }
 
 # ── Composition ──────────────────────────────────────────────────────────────
@@ -236,25 +194,81 @@ terminal_compose_fastfetch() {
 
 # ── Templates ────────────────────────────────────────────────────────────────
 # A source under dotfiles/terminal/ is a template; its rendered twin keeps the
-# variant (main | alt | alt-v2 | alt-v3 | theme) in the path, so --refresh can tell which one is worn.
+# variant's render identity in the path, so --refresh can tell which one is worn.
 terminal_is_template() { case "$1" in "$TERMINAL_DOTFILES_DIR"/*) return 0 ;; *) return 1 ;; esac; }
 
-terminal_rendered_path() { # <template path> -> its rendered twin
-  local rel="${1#"$TERMINAL_DOTFILES_DIR"/}" variant=main
+# terminal_rendered_path <template path> [shell]: its rendered twin. The table
+# owns the render identity, so a source living in _alt that renders as main
+# (caelestia and cykler share one dashboard template) lands under
+# main/<shell>/, not alt/<shell>/. Callers that know the shell pass it in: the
+# shared source path alone cannot say which shell's palette it wears.
+terminal_rendered_path() {
+  local src="$1" hint="${2:-}" rel="${1#"$TERMINAL_DOTFILES_DIR"/}" tool dir="" shell name tail pair source render_as=""
+  local id cand vdir prefix suffix="" lookup_shell
+  [ "$rel" != "$1" ] || return 1
+  case "$1" in */starship.toml) tool=starship ;; *) tool=fastfetch ;; esac
+
+  # A theme render is named for the theme, not the shell that happens to wear it.
   case "$rel" in
-    _themes/*) variant=theme; rel="${rel#_themes/}" ;;
-    _alt-v3/*) variant="alt-v3"; rel="${rel#_alt-v3/}" ;;
-    _alt-v2/*) variant="alt-v2"; rel="${rel#_alt-v2/}" ;;
-    _alt/*) variant=alt; rel="${rel#_alt/}" ;;
+    _themes/*)
+      name="${rel#_themes/}"; name="${name%%/*}"
+      tail="${rel#_themes/"$name"}"; tail="${tail#/}"
+      [ -z "$tail" ] || suffix="/$tail"
+      echo "$TERMINAL_RENDER_DIR/theme/$name$suffix"
+      return 0
+      ;;
   esac
-  echo "$TERMINAL_RENDER_DIR/$variant/$rel"
+
+  case "$rel" in
+    _*) dir="${rel%%/*}"; shell="${rel#*/}"; shell="${shell%%/*}" ;;
+    *) shell="${rel%%/*}" ;;
+  esac
+  if [ -n "$dir" ]; then
+    tail="${rel#"$dir/$shell"}"
+  else
+    tail="${rel#"$shell"}"
+  fi
+  tail="${tail#/}"
+
+  # Ask the table which id constructs this exact source; that also discovers
+  # per-shell overrides without a second copy of the override list here.
+  lookup_shell=$shell
+  [ -z "$hint" ] || lookup_shell=$hint
+  for id in $(terminal_variant_list); do
+    pair=$(terminal_variant_source "$id" "$tool" "$lookup_shell" 2>/dev/null) || continue
+    source=${pair%%$'\t'*}
+    case "$src" in
+      "$source" | "$source"/*) ;;
+      *) continue ;;
+    esac
+    render_as=${pair#*$'\t'}
+    break
+  done
+  if [ -z "$render_as" ]; then
+    # A starship template may inherit another variant's source (pixel's prompt
+    # is main's); in that case the directory's own render prefix still wins.
+    if [ -z "$dir" ]; then
+      id=$(terminal_variant_default)
+    else
+      id=""
+      for cand in $(terminal_variant_list); do
+        vdir=$(terminal_variant_field "$cand" dir) || continue
+        if [ "$vdir" = "$dir" ]; then id=$cand; break; fi
+      done
+      [ -n "$id" ] || id=$(terminal_variant_default)
+    fi
+    prefix=$(terminal_variant_field "$id" render-prefix) || return 1
+    render_as="$prefix/$shell"
+  fi
+  [ -z "$tail" ] || suffix="/$tail"
+  echo "$TERMINAL_RENDER_DIR/$render_as$suffix"
 }
 
 # terminal_target <tool> <shell>: what the link should point at.
 terminal_target() {
   local src
   src=$(terminal_source "$1" "$2") || return 1
-  if terminal_is_template "$src"; then terminal_rendered_path "$src"; else echo "$src"; fi
+  if terminal_is_template "$src"; then terminal_rendered_path "$src" "$2"; else echo "$src"; fi
 }
 
 # terminal_keep_palette <rendered path> <palette json>: record the palette a
@@ -283,7 +297,8 @@ terminal_render_palette() {
 
 # terminal_render <shell> <template path>: fill the template (file or fastfetch
 # directory) from the shell's palette (and, for a theme, its {{live}} dir) into its rendered twin. Skipped when the
-# palette and template are unchanged since the last render (a cheap signature),
+# palette, the shell name (one dashboard serves caelestia and cykler) and the
+# template are unchanged since the last render (a cheap signature),
 # so --refresh can run on every terminal start. Atomic: a reader never sees a
 # half-written config, and an unfilled {{token}} fails the render instead of
 # shipping it. Either way the palette it wears is on record (terminal_keep_palette).
@@ -292,7 +307,7 @@ terminal_render() {
   local -a sed_args=()
   # One template serves caelestia and cykler; the rendered text names its shell.
   sed_args+=(-e "s/{{shell}}/$shell/g")
-  out=$(terminal_rendered_path "$src")
+  out=$(terminal_rendered_path "$src" "$shell")
   palette=$(palette_for "$shell" "$(shell_wallpaper "$shell")")
   case "$src" in
     "$TERMINAL_THEMES_DIR"/*)
