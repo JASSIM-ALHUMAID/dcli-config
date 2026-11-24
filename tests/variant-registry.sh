@@ -256,6 +256,161 @@ upstream_check "resolver: a missing template falls back to upstream" \
   "$fixture/home/.local/share/caelestia/fastfetch" \
   'terminal_source fastfetch caelestia'
 
+# ── Scripts (Task 4) ──────────────────────────────────────────────────────────
+# The two user-facing scripts must take their flags, state files and sources from
+# the same table. A fixture HOME owns active.conf and the upstream checkout; a
+# shell named "none" makes a --use re-exec stop after writing its state.
+scripts_home="$fixture/scripts-home"
+scripts_state="$fixture/scripts-state"
+apply_script="$REPO_DIR/scripts/apply-terminal-theme.sh"
+preview_script="$REPO_DIR/scripts/preview-terminal-themes.sh"
+mkdir -p "$scripts_home/.config/hypr/shells" "$scripts_state" \
+    "$scripts_home/.local/share/caelestia/fastfetch"
+printf 'none\n' >"$scripts_home/.config/hypr/shells/active.conf"
+: >"$scripts_home/.local/share/caelestia/starship.toml"
+: >"$scripts_home/.local/share/caelestia/fastfetch/config.jsonc"
+
+apply_out() { # <args...>: applier stdout (stderr carries its diagnostics)
+    HOME="$scripts_home" TERMINAL_STATE_DIR="$scripts_state" \
+    TERMINAL_DOTFILES_DIR="$terminal_root" bash "$apply_script" "$@" 2>/dev/null
+}
+apply_quiet() { apply_out "$@" >/dev/null || true; }
+preview_out() {
+    HOME="$scripts_home" TERMINAL_DOTFILES_DIR="$terminal_root" \
+    bash "$preview_script" "$@" 2>/dev/null
+}
+reset_scripts_state() { rm -rf "$scripts_state"; mkdir -p "$scripts_state"; }
+state_files() { # names of every saved state file, space-separated
+    local f out=""
+    for f in "$scripts_state"/*; do
+        [ -e "$f" ] && out+="${out:+ }${f##*/}"
+    done
+    printf '%s\n' "$out"
+}
+variant_state_files() { # the same, without the theme name file
+    local f out=""
+    for f in "$scripts_state"/*; do
+        [ -e "$f" ] || continue
+        [ "${f##*/}" = theme ] && continue
+        out+="${out:+ }${f##*/}"
+    done
+    printf '%s\n' "$out"
+}
+assert_shows() { # <label> <needle> <haystack>
+    case "$3" in
+        *"$2"*) ok "$1" ;;
+        *) bad "$1 (missing '$2' in: $3)" ;;
+    esac
+}
+seed_state() {
+    local id alias state
+    for id in $(terminal_variant_list); do
+        state=$(terminal_variant_field "$id" state)
+        [ -n "$state" ] && : >"$scripts_state/$state"
+        for alias in $(terminal_variant_field "$id" aliases); do
+            case "$alias" in prefer-*) : >"$scripts_state/$alias" ;; esac
+        done
+    done
+    printf 'transit\n' >"$scripts_state/theme"
+}
+
+# One-shot flags, including the old tokens, go through the registry resolver.
+reset_scripts_state
+out=$(apply_out --dry-run --alt-v2 xenon)
+assert_shows "applier: --alt-v2 renders under main" "render/main/xenon/starship.toml" "$out"
+out=$(apply_out --dry-run --alt-v3 caelestia)
+assert_shows "applier: --alt-v3 prompt inherits main" "render/main/caelestia/starship.toml" "$out"
+assert_shows "applier: --alt-v3 greeting is pixel" "render/pixel/caelestia/fastfetch" "$out"
+out=$(apply_out --dry-run --upstream caelestia)
+assert_shows "applier: --upstream bypasses templates" \
+    "$scripts_home/.local/share/caelestia/starship.toml" "$out"
+
+# --use writes the table's state file for every canonical id; theme needs a name.
+for id in $(terminal_variant_list); do
+    [ "$id" = theme ] && continue
+    reset_scripts_state
+    apply_quiet --use "$id"
+    state=$(terminal_variant_field "$id" state)
+    if [ -n "$state" ]; then
+        if [ -e "$scripts_state/$state" ]; then
+            ok "applier: --use $id writes $state"
+        else
+            bad "applier: --use $id did not write $state"
+        fi
+    else
+        assert_eq "applier: --use $id leaves no saved state" "" "$(state_files)"
+    fi
+done
+reset_scripts_state
+apply_quiet --use legacy
+out=$(apply_out --dry-run xenon)
+assert_shows "applier: saved legacy renders under legacy" "render/legacy/xenon/starship.toml" "$out"
+reset_scripts_state
+: >"$scripts_state/prefer-pixel"
+apply_quiet --use upstream
+if [ -e "$scripts_state/prefer-upstream" ] && [ ! -e "$scripts_state/prefer-pixel" ]; then
+    ok "applier: --use upstream persists and supersedes pixel"
+else
+    bad "applier: --use upstream did not persist: $(state_files)"
+fi
+out=$(apply_out --dry-run caelestia)
+assert_shows "applier: saved upstream bypasses templates" \
+    "$scripts_home/.local/share/caelestia/starship.toml" "$out"
+
+# main and its alias clear every saved choice, not just one flag.
+for token in main alt-v2; do
+    reset_scripts_state
+    seed_state
+    apply_quiet --use "$token"
+    assert_eq "applier: --use $token clears every saved state file" "" "$(state_files)"
+done
+
+reset_scripts_state
+apply_quiet --use theme:transit
+if [ "$(cat "$scripts_state/theme" 2>/dev/null)" = transit ] && [ -z "$(variant_state_files)" ]; then
+    ok "applier: --use theme:<name> persists and clears variant state"
+else
+    bad "applier: --use theme:<name> state: $(state_files)"
+fi
+
+# --refresh must re-render a worn theme with the RUNNING shell's palette, not
+# with the theme name that happens to be the second path component.
+mkdir -p "$scripts_home/.cache/xenon"
+xenon_palette() { # <primary hex>
+    jq -n --arg p "$1" '{colors: ({background:"#101010",surface:"#101010",surface_container:"#202020",
+        surface_variant:"#303030",on_surface:"#eeeeee",primary:$p,on_primary:"#000000",secondary:"#aaaaaa",
+        tertiary:"#bbbbbb",error:"#ff0000",outline:"#777777"} | map_values({dark: .}))}' \
+        >"$scripts_home/.cache/xenon/colors.json"
+}
+reset_scripts_state
+xenon_palette "#12ab34"
+printf 'xenon\n' >"$scripts_home/.config/hypr/shells/active.conf"
+apply_quiet --use theme:transit
+sig_before=$(cat "$scripts_state/render/theme/transit/starship.toml.sig" 2>/dev/null || true)
+xenon_palette "#fe0dcb"
+apply_quiet --refresh
+sig_after=$(cat "$scripts_state/render/theme/transit/starship.toml.sig" 2>/dev/null || true)
+if [ -n "$sig_before" ] && [ -n "$sig_after" ] && [ "$sig_before" != "$sig_after" ]; then
+    ok "applier: --refresh re-renders a theme with the running shell's palette"
+else
+    bad "applier: --refresh did not re-render the worn theme (before='$sig_before', after='$sig_after')"
+fi
+printf 'none\n' >"$scripts_home/.config/hypr/shells/active.conf"
+
+# The preview's choices and sources come from the table too.
+help=$(preview_out --variant main --help)
+for id in $(terminal_variant_list); do
+    assert_shows "preview: --help lists '$id'" "$id" "$help"
+done
+out=$(preview_out --variant alt-v2 xenon)
+assert_shows "preview: --variant alt-v2 resolves to main" "· main ·" "$out"
+out=$(preview_out --variant main cykler)
+if printf '%s\n' "$out" | grep -q '󰙴.*cykler ·'; then
+    ok "preview: cykler dashboard renders with its own identity"
+else
+    bad "preview: cykler dashboard lost its render identity: $out"
+fi
+
 # ── Verdict ────────────────────────────────────────────────────────────────────
 if [ "$failures" -eq 0 ]; then
   printf 'variant-registry: all checks passed\n'

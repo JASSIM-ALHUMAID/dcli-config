@@ -4,12 +4,13 @@
 # ~/.config/starship.toml and ~/.config/fastfetch links are never touched.
 #
 # Usage:
-#   preview-terminal-themes.sh [--variant main|alt|alt-v2|alt-v3|theme:<name>] [shell...]
+#   preview-terminal-themes.sh [--variant <id|alias|theme:<name>>] [shell...]
 #   preview-terminal-themes.sh --help
 #
-# Defaults to every registry shell in picker order, wearing alt-v2 with each
-# shell's live palette. `main`/`alt` show the matching template where one
-# exists; upstream-only configs are reported as not previewable, not guessed.
+# The variant choices, the default and each shell's sources come from the
+# registry table. Defaults to every registry shell in picker order, wearing main
+# with each shell's live palette; old tokens such as alt-v2 are aliases.
+# upstream-only configs are reported as not previewable, not guessed.
 # theme:<name> shows a shell-independent theme (dotfiles/terminal/_themes/<name>)
 # wearing each shell's palette; a live-art theme gets its logo painted (a still,
 # in that palette) into the throw-away tree first.
@@ -39,15 +40,20 @@ RESET=$'\033[0m'
 # shellcheck source=lib/terminal-theme.sh disable=SC1091
 . "$SCRIPT_DIR/lib/terminal-theme.sh" || exit 1
 
+# ── Variant vocabulary ────────────────────────────────────────────────────────
+VARIANT_IDS=$(terminal_variant_list) || exit 1
+VARIANT_CHOICES=${VARIANT_IDS// /|}
+VARIANT_DEFAULT=$(terminal_variant_default) || exit 1
+
 usage() {
     cat <<EOF
-usage: preview-terminal-themes.sh [--variant main|alt|alt-v2|alt-v3|theme:<name>] [shell...]
+usage: preview-terminal-themes.sh [--variant <$VARIANT_CHOICES|theme:<name>>] [shell...]
 
 Renders each shell's prompt and greeting into a temporary directory and prints
 them for review. No live symlink is changed.
 
-  --variant main|alt|alt-v2|alt-v3|theme:<name>
-                              layer or theme to preview (default: alt-v2)
+  --variant <id|theme:<name>>  variant to preview (default: $VARIANT_DEFAULT)
+                               ids: $VARIANT_IDS
   --help                      show this text
 
 With no shell names, every registry shell is shown in picker order.
@@ -60,7 +66,7 @@ hex_rgb() {
 }
 
 # ── Arguments ────────────────────────────────────────────────────────────────
-variant=alt-v2
+variant=$VARIANT_DEFAULT
 while [ $# -gt 0 ]; do
     case "$1" in
         --variant)
@@ -88,17 +94,23 @@ while [ $# -gt 0 ]; do
 done
 
 case "$variant" in
-    main | alt | alt-v2 | alt-v3) ;;
     theme:*)
         terminal_theme_exists "${variant#theme:}" || {
             echo "preview-terminal-themes: unknown theme: ${variant#theme:} (have: $(terminal_themes | tr '\n' ' '))" >&2
             exit 2
         }
+        variant_id=theme
+        # The table reads the theme name from this env; the CLI supplies it.
+        export TERMINAL_THEME="${variant#theme:}"
         ;;
     *)
-        echo "preview-terminal-themes: unknown variant: $variant" >&2
-        usage >&2
-        exit 2
+        # The resolver owns aliases, so an old token previews its canonical id.
+        variant_id=$(terminal_variant_resolve "$variant") || {
+            echo "preview-terminal-themes: unknown variant: $variant" >&2
+            usage >&2
+            exit 2
+        }
+        variant=$variant_id
         ;;
 esac
 
@@ -129,17 +141,12 @@ previewed=0
 status=0
 
 for shell in "${shells[@]}"; do
-    case "$variant" in
-        main) src="$TERMINAL_DOTFILES_DIR/$shell" ;;
-        alt) src="$TERMINAL_DOTFILES_DIR/_alt/$shell" ;;
-        alt-v2) src="$TERMINAL_DOTFILES_DIR/_alt-v2/$shell" ;;
-        alt-v3) src="$TERMINAL_DOTFILES_DIR/_alt-v3/$shell" ;;
-        theme:*) src="$TERMINAL_THEMES_DIR/${variant#theme:}" ;;
-    esac
-    starship_src="$src/starship.toml"
-    # alt-v3 is a greeting-only layer; its prompt is alt-v2's.
-    [ "$variant" = alt-v3 ] && starship_src="$TERMINAL_DOTFILES_DIR/_alt-v2/$shell/starship.toml"
-    fastfetch_src="$src/fastfetch"
+    # terminal_variant_source owns prompt-from inheritance and the per-shell
+    # overrides; it prints the source and its render identity as two fields.
+    starship_pair=$(terminal_variant_source "$variant_id" starship "$shell" 2>/dev/null) || starship_pair=""
+    fastfetch_pair=$(terminal_variant_source "$variant_id" fastfetch "$shell" 2>/dev/null) || fastfetch_pair=""
+    starship_src=${starship_pair%%$'\t'*}
+    fastfetch_src=${fastfetch_pair%%$'\t'*}
 
     if [ ! -e "$starship_src" ] && [ ! -d "$fastfetch_src" ]; then
         printf '\n%s%s%s  %s· no %s template%s\n' "$BOLD" "$shell" "$RESET" "$DIM" "$variant" "$RESET"
@@ -165,7 +172,7 @@ for shell in "${shells[@]}"; do
         if terminal_render "$shell" "$starship_src"; then
             rendered_any=1
             if [ "$have_starship" = 1 ]; then
-                starship_rendered=$(terminal_rendered_path "$starship_src")
+                starship_rendered=$(terminal_rendered_path "$starship_src" "$shell")
                 printf '%s  starship%s\n\n' "$DIM" "$RESET"
                 starship_out=""
                 if ! starship_out=$(env -u STARSHIP_SHELL STARSHIP_CONFIG="$starship_rendered" \
@@ -188,7 +195,7 @@ for shell in "${shells[@]}"; do
         if terminal_render "$shell" "$fastfetch_src"; then
             rendered_any=1
             if [ "$have_fastfetch" = 1 ]; then
-                fastfetch_rendered=$(terminal_rendered_path "$fastfetch_src")
+                fastfetch_rendered=$(terminal_rendered_path "$fastfetch_src" "$shell")
                 ff_args=(-c "$fastfetch_rendered/config.jsonc")
                 # Live art is painted, not shipped: paint this shell's still into the temp
                 # state (in the palette just rendered) so the preview has its picture.
