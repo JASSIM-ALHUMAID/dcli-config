@@ -402,7 +402,7 @@ check_sddm() {
 # Prompt and fastfetch follow the active shell (docs/ARCHITECTURE.md). WARN only:
 # a shell whose checkout is not installed simply keeps the previous config.
 check_terminal_theme() {
-    local cur tool link want alt alt2 alt3 worn theme theme_target wears=""
+    local cur tool link want worn theme theme_target wears="" id env candidate flag
     cur=$(current_shell) || return
     for tool in starship fastfetch; do
         if [ "$tool" = starship ]; then link="$STARSHIP_LINK"; else link="$FASTFETCH_LINK"; fi
@@ -412,24 +412,36 @@ check_terminal_theme() {
             theme_target=$(TERMINAL_THEME="$theme" terminal_target "$tool" "$cur" 2>/dev/null || true)
             [ -n "$theme_target" ] && [ "$worn" = "$(readlink -m "$theme_target")" ] && wears=$theme
         done < <(terminal_themes)
-        alt=$(TERMINAL_PREFER_ALT=1 terminal_target "$tool" "$cur" 2>/dev/null || true)
-        alt2=$(TERMINAL_PREFER_ALT_V2=1 terminal_target "$tool" "$cur" 2>/dev/null || true)
-        alt3=$(TERMINAL_PREFER_ALT_V3=1 terminal_target "$tool" "$cur" 2>/dev/null || true)
         if [ -n "$wears" ] && [ -L "$link" ] && [ -e "$link" ]; then
             ok "terminal: $tool wears theme $wears"
-        elif ! want=$(terminal_target "$tool" "$cur"); then
-            warn "terminal: no $tool config found for $cur (checkout not installed?)"
-        elif [ -L "$link" ] && [ "$worn" = "$(readlink -m "$want")" ] && [ -e "$link" ]; then
-            ok "terminal: $tool follows $cur"
-        elif [ -L "$link" ] && [ -n "$alt3" ] && [ "$worn" = "$(readlink -m "$alt3")" ] && [ -e "$link" ]; then
-            ok "terminal: $tool follows $cur (alternate v3, --alt-v3)"
-        elif [ -L "$link" ] && [ -n "$alt2" ] && [ "$worn" = "$(readlink -m "$alt2")" ] && [ -e "$link" ]; then
-            ok "terminal: $tool follows $cur (alternate v2, --alt-v2)"
-        elif [ -L "$link" ] && [ -n "$alt" ] && [ "$worn" = "$(readlink -m "$alt")" ] && [ -e "$link" ]; then
-            ok "terminal: $tool follows $cur (alternate, --alt)"
-        else
-            warn "terminal: ${link/#$HOME/\~} is not $cur's $tool config (run apply-terminal-theme.sh $cur)"
+            continue
         fi
+        if ! want=$(terminal_target "$tool" "$cur"); then
+            warn "terminal: no $tool config found for $cur (checkout not installed?)"
+            continue
+        fi
+        if [ -L "$link" ] && [ "$worn" = "$(readlink -m "$want")" ] && [ -e "$link" ]; then
+            ok "terminal: $tool follows $cur (main)"
+            continue
+        fi
+        # One row per canonical id; the one-shot env marker and flag come from
+        # the table, so a renamed alias cannot leave a stale probe behind here.
+        for id in $(terminal_variant_list); do
+            [ "$id" = theme ] && continue
+            env=$(terminal_variant_field "$id" env) || continue
+            [ -n "$env" ] || continue
+            candidate=$(
+                export "$env=1"
+                terminal_target "$tool" "$cur" 2>/dev/null || true
+            )
+            [ -n "$candidate" ] || continue
+            if [ -L "$link" ] && [ "$worn" = "$(readlink -m "$candidate")" ] && [ -e "$link" ]; then
+                flag=$(terminal_variant_field "$id" flag) || flag=""
+                ok "terminal: $tool follows $cur ($id, ${flag:-default})"
+                continue 2
+            fi
+        done
+        warn "terminal: ${link/#$HOME/\~} is not $cur's $tool config (run apply-terminal-theme.sh $cur)"
     done
 }
 

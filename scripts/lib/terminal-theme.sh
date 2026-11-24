@@ -67,16 +67,7 @@ declare -A UPSTREAM_FASTFETCH_EXTRAS=(
 # Where composed and rendered configs live (gitignored with the rest of state/).
 TERMINAL_STATE_DIR="${TERMINAL_STATE_DIR:-$(readlink -f "$TERMINAL_LIB_DIR/../../state")/terminal}"
 TERMINAL_RENDER_DIR="$TERMINAL_STATE_DIR/render"
-# The applier still writes these paths by name; the table owns them from Task 4.
-# shellcheck disable=SC2034
-TERMINAL_PREFER_ALT_FLAG="$TERMINAL_STATE_DIR/prefer-alt"
-# shellcheck disable=SC2034
-TERMINAL_PREFER_ALT_V2_FLAG="$TERMINAL_STATE_DIR/prefer-alt-v2"
-# shellcheck disable=SC2034
-TERMINAL_PREFER_ALT_V3_FLAG="$TERMINAL_STATE_DIR/prefer-alt-v3"
 TERMINAL_THEMES_DIR="$TERMINAL_DOTFILES_DIR/_themes"
-# shellcheck disable=SC2034
-TERMINAL_THEME_FILE="$TERMINAL_STATE_DIR/theme"
 TERMINAL_LIVE_DIR="$TERMINAL_STATE_DIR/live"
 
 # ── Themes ───────────────────────────────────────────────────────────────────
