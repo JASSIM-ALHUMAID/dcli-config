@@ -247,27 +247,49 @@ sufficient. Work through all of these:
     palette (`lib/palette.sh`) into `state/terminal/render/`, which is what gets linked; an
     unknown token fails the render. `fish_greeting` runs `apply-terminal-theme.sh --refresh`
     in the background, so a wallpaper change recolours the next prompt. Upstream shells can
-    also have an opt-in alternate in `dotfiles/terminal/_alt/<name>/`, worn with `--alt`
-    until the next switch, or for every shell from now on with `--use alt` (the
-    `state/terminal/prefer-alt` flag). The second opt-in layer,
-    `dotfiles/terminal/_alt-v2/<name>/`, is ours for **every** registry shell: `--alt-v2`
-    wears it once, `--use alt-v2` keeps it across switches, and `--use upstream` clears
-    both flags. `alt-v2` takes precedence over `_alt`, then ours/upstream. Design each one
-    from the shell's own identity — its logo, mascot and signature surface (ambxst's notch
-    and AxLab console, Dux's spy duck on a patchbay, noctalia's owl and live moon phase,
-    xenon's flame and flight control, ii's oscilloscope, pC's preset card, omarchy's
-    omakase menu, glyph's matrix, ryoku's Amaterasu issue, caelestia's aurora tank) — not
-    from its picker blurb. The greeting's logo is the shell's real brand mark, a square-padded
-    640 px `logo.png` beside `config.jsonc` (fastfetch `kitty` type, so it also works over ssh);
-    `dotfiles/terminal/_alt-v3/<name>/fastfetch/` is the pixel-art edition: the same
-    greeting with a half-block `logo.txt` (made by `scripts/make-terminal-logo.py`, Pillow,
-    authoring time only), worn with `--alt-v3` / `--use alt-v3` over alt-v2's prompt; smoke
-    fails if the two greetings drift apart;
-    bars use only `● ○ ■ □ ◆ ◇ ▪ ▫ ▬ ▭ ━ ╌ ·`, since `█ ▒ ░ ▰ ▱` render badly. Screenshot
-    a layout only after the window has settled: a tiling WM resizes a fresh terminal, and
-    a logo measured before that tears. To review a layer without moving either link, run
-    `scripts/preview-terminal-themes.sh [--variant main|alt|alt-v2] [shell…]`: it renders
-    into a throw-away tree and prints each prompt and greeting. A config that references files its checkout
+    also wear an opt-in alternate from `dotfiles/terminal/_alt/<name>/` with `--alt` for one
+    switch or `--use alt` to keep it across switches.
+
+    Variant metadata lives in exactly one declarative table,
+    `scripts/lib/terminal-variants.sh` (`TERMINAL_VARIANT_ROWS`, plus
+    `TERMINAL_VARIANT_OVERRIDES` for per-shell sources): it owns each id's directory, flag,
+    one-shot env var, saved state file, precedence, prompt source, render prefix and aliases.
+    **This is the one table to edit for a rename** — the applier, preview, doctor and smoke
+    all read through its interface, so renaming a layer is one table row, one directory move
+    and a docs rebuild. The canonical ids are `upstream`, `theme`, `pixel`, `main`, `alt`,
+    `legacy`. `main` is the bare `dotfiles/terminal/<name>/` layer — the default for all 11
+    shells; `_alt` is the opt-in alternate set for upstream shells; `_pixel` is the pixel-art
+    edition of main; `_legacy` is a temporary backup of the old main configs; and
+    `dotfiles/terminal/_themes/<name>/` holds shell-independent themes, worn with
+    `--theme <name>` or kept with `--use theme:<name>`. One-shot flags are `--main`,
+    `--pixel`, `--alt`, `--legacy`, `--theme <name>` and `--upstream`, each with a standing
+    `--use <id>` form (`--use theme:<name>` picks a named theme). `--main` / `--use main`
+    clear every saved choice and return to the default, and `--use upstream` saves a real
+    bypass through to the shell's own checkout; a one-shot flag always beats a saved choice,
+    and without either the default is `main`. The old tokens `alt-v2` (now `main`) and
+    `alt-v3` (now `pixel`) — `--alt-v2`, `--alt-v3`, `prefer-alt-v2`, `prefer-alt-v3`,
+    `TERMINAL_PREFER_ALT_V2`, `TERMINAL_PREFER_ALT_V3` and the old render prefix — remain
+    aliases so saved preferences and existing command habits keep working; keep them in the
+    table's `aliases` column. Design each greeting from the shell's own identity — its logo,
+    mascot and signature surface (ambxst's notch and AxLab console, Dux's spy duck on a
+    patchbay, noctalia's owl and live moon phase, xenon's flame and flight control, ii's
+    oscilloscope, pC's preset card, omarchy's omakase menu, glyph's matrix, ryoku's
+    Amaterasu issue) — not from its picker blurb. Caelestia and its cykler fork are the one
+    exception: their `main` renders the shared dashboard template from `_alt/caelestia/`
+    (an override row keeps the render identity under `main/<shell>/`), and that template's
+    signature uses `{{shell}}` so one file yields both greetings; `--alt` on those two shells
+    is a harmless no-op, and caelestia's aurora tank survives as its `pixel` art. The
+    greeting's logo is the shell's real brand mark, a square-padded 640 px `logo.png` beside
+    `config.jsonc` (fastfetch `kitty` type, so it also works over ssh);
+    `dotfiles/terminal/_pixel/<name>/fastfetch/` repeats the greeting with a half-block
+    `logo.txt` (made by `scripts/make-terminal-logo.py`, Pillow, authoring time only); smoke
+    fails if the two greetings drift apart, except for caelestia/cykler, whose pixel art
+    intentionally keeps the old aurora / notch look. Bars use only
+    `● ○ ■ □ ◆ ◇ ▪ ▫ ▬ ▭ ━ ╌ ·`, since `█ ▒ ░ ▰ ▱` render badly. Screenshot a layout only
+    after the window has settled: a tiling WM resizes a fresh terminal, and a logo measured
+    before that tears. To review a layer without moving either link, run
+    `scripts/preview-terminal-themes.sh [--variant main|pixel|alt|legacy|theme:<name>|upstream] [shell…]`:
+    it renders into a throw-away tree and prints each prompt and greeting. A config that references files its checkout
     keeps elsewhere (ryoku's emblem) lists them in `UPSTREAM_FASTFETCH_EXTRAS`; the applier
     then links a composed directory under `state/terminal/fastfetch/<name>/`. Never run an upstream installer that
     would symlink these two paths itself (glyph's did).
