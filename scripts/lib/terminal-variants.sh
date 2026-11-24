@@ -77,8 +77,9 @@ terminal_variant_field() {
   local -a parts=()
   for row in "${TERMINAL_VARIANT_ROWS[@]}"; do
     if [ "${row%%|*}" = "$id" ]; then
-      IFS='|' read -r -a parts <<<"$row"
-      printf '%s\n' "${parts[idx]}"
+      # read drops trailing empty fields; the sentinel keeps every index bound.
+      IFS='|' read -r -a parts <<<"$row|"
+      printf '%s\n' "${parts[idx]-}"
       return 0
     fi
   done
@@ -114,6 +115,12 @@ terminal_variant_theme_name() {
   fi
 }
 
+# A saved theme whose templates are gone must not survive into selection; both
+# channels and both kinds of alias token share this one validation gate.
+terminal_variant__usable() {
+  [ "$1" != theme ] || [ -n "$(terminal_variant_theme_name --quiet)" ]
+}
+
 # Two steps: pick the channel (one-shot env beats saved state beats default),
 # then pick the lowest rank inside that channel. Aliases normalize through
 # terminal_variant_resolve, the only place that knows them.
@@ -122,12 +129,10 @@ terminal_variant_selected() {
   local -a oneshot=() saved=() pool=() alias_list=()
   for row in "${TERMINAL_VARIANT_ROWS[@]}"; do
     IFS='|' read -r id _dir _flag env state rank _prompt _render aliases <<<"$row"
-    if [ -n "$env" ] && [ -n "${!env:-}" ]; then
-      if [ "$id" != theme ] || [ -n "$(terminal_variant_theme_name --quiet)" ]; then
-        oneshot+=("$id:$rank")
-      fi
+    if terminal_variant__usable "$id" && [ -n "$env" ] && [ -n "${!env:-}" ]; then
+      oneshot+=("$id:$rank")
     fi
-    if [ -n "$state" ] && [ -e "$TERMINAL_STATE_DIR/$state" ]; then
+    if terminal_variant__usable "$id" && [ -n "$state" ] && [ -e "$TERMINAL_STATE_DIR/$state" ]; then
       saved+=("$id:$rank")
     fi
     read -r -a alias_list <<<"$aliases"
@@ -136,13 +141,13 @@ terminal_variant_selected() {
         TERMINAL_*)
           [ -n "${!a:-}" ] || continue
           cand=$(terminal_variant_resolve "$a") || continue
-          if [ "$cand" != theme ] || [ -n "$(terminal_variant_theme_name --quiet)" ]; then
-            oneshot+=("$cand:$(terminal_variant_field "$cand" rank)")
-          fi
+          terminal_variant__usable "$cand" || continue
+          oneshot+=("$cand:$(terminal_variant_field "$cand" rank)")
           ;;
         prefer-*)
           [ -e "$TERMINAL_STATE_DIR/$a" ] || continue
           cand=$(terminal_variant_resolve "$a") || continue
+          terminal_variant__usable "$cand" || continue
           saved+=("$cand:$(terminal_variant_field "$cand" rank)")
           ;;
       esac

@@ -73,6 +73,23 @@ assert_eq "registry: main render-prefix is main" "main" "$(terminal_variant_fiel
 assert_eq "registry: upstream rank is 0" "0" "$(terminal_variant_field upstream rank)"
 assert_eq "registry: legacy state file is prefer-legacy" "prefer-legacy" "$(terminal_variant_field legacy state)"
 
+# Every id × field must answer under `set -u`, including the trailing-empty
+# aliases/dir fields that `read -a` would otherwise leave unbound.
+field_gaps=""
+for id in $(terminal_variant_list); do
+  for field in dir flag env state rank prompt-from render-prefix aliases; do
+    terminal_variant_field "$id" "$field" >/dev/null 2>&1 || field_gaps+=" $id/$field"
+  done
+done
+if [ -z "$field_gaps" ]; then
+  ok "registry: all 48 id/field queries succeed under set -u"
+else
+  bad "registry: unbound fields:$field_gaps"
+fi
+assert_eq "registry: upstream aliases is empty" "" "$(terminal_variant_field upstream aliases)"
+assert_eq "registry: legacy aliases is empty" "" "$(terminal_variant_field legacy aliases)"
+assert_eq "registry: main dir is empty (bare shell dir)" "" "$(terminal_variant_field main dir)"
+
 # One-shot channel wins over any saved state, whatever the ranks.
 : >"$TERMINAL_STATE_DIR/prefer-alt"
 assert_eq "registry: one-shot pixel beats saved alt" "pixel" "$(TERMINAL_PREFER_PIXEL=1 terminal_variant_selected)"
@@ -85,6 +102,18 @@ assert_eq "registry: saved pixel outranks saved alt" "pixel" "$(terminal_variant
 rm -f "$TERMINAL_STATE_DIR"/prefer-*
 : >"$TERMINAL_STATE_DIR/prefer-pixel"
 assert_eq "registry: one-shot alt beats saved pixel" "alt" "$(TERMINAL_PREFER_ALT=1 terminal_variant_selected)"
+
+# A saved theme whose templates have vanished is ignored in every channel.
+rm -f "$TERMINAL_STATE_DIR"/prefer-*
+printf 'vanished\n' >"$TERMINAL_STATE_DIR/theme"
+assert_eq "registry: vanished saved theme name is empty" "" "$(terminal_variant_theme_name --quiet)"
+assert_eq "registry: vanished saved theme does not select theme" "" "$(terminal_variant_selected)"
+if terminal_variant_source theme starship xenon >/dev/null 2>&1; then
+  bad "registry: vanished saved theme still produced a source"
+else
+  ok "registry: vanished saved theme has no source"
+fi
+rm -f "$TERMINAL_STATE_DIR/theme"
 
 assert_eq "registry: theme name from env" "transit" "$(TERMINAL_THEME=transit terminal_variant_theme_name)"
 assert_eq "registry: bogus theme name is empty" "" "$(TERMINAL_THEME=bogus terminal_variant_theme_name --quiet)"
