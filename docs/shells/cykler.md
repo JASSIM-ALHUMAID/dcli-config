@@ -122,6 +122,13 @@ upstream-dots deploy): it `place_dir`s over `~/.config/hypr`, which here is a
 - **SDDM** — `cykler|card|Rubik|20|28` in `render-sddm-theme.sh`. `locklike`
   would copy the *fork's* rendered conf, which cykler never regenerates (its
   `templates/` are not seeded); `card` renders from cykler's own palette.
-- **Terminal** — cykler ships no prompt or greeting, so it reads the
+- **Terminal** — cykler ships no prompt or greeting upstream, so it reads the
   caelestia-dots copies (`~/.local/share/caelestia/{starship.toml,fastfetch}`)
-  and has its own `_alt-v2` / `_alt-v3` greeting and prompt in this repo.
+  and wears this repo's `main` templates like every other shell. Because it is a
+  fork of caelestia, its `main` (caelestia's too) renders the shared dashboard
+  from `dotfiles/terminal/_alt/caelestia/`: the template's signature uses
+  `{{shell}}`, so one file yields both greetings while the render identity stays
+  under `main/<shell>/`, and `--alt` is a harmless no-op on the pair. Its pixel
+  greeting lives in `_pixel/cykler/` (the old notch art) and the temporary backup
+  of the old main in `_legacy/cykler/`; `alt-v2` / `alt-v3` survive only as aliases
+  for `main` / `pixel` in `scripts/lib/terminal-variants.sh`.

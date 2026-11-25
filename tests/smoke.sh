@@ -645,7 +645,7 @@ if out=$(sync_run); then
 else
     bad "grub: dcli-grub-sync rejected a clean tree: $out"
 fi
-if DCLI_GRUB_ALLOW_NONROOT= DCLI_GRUB_DEST="$sync_dest" "$GRUB_SRC/dcli-grub-sync" --user "$(id -un)" --staging "$staging" >/dev/null 2>&1; then
+if DCLI_GRUB_ALLOW_NONROOT='' DCLI_GRUB_DEST="$sync_dest" "$GRUB_SRC/dcli-grub-sync" --user "$(id -un)" --staging "$staging" >/dev/null 2>&1; then
     bad "grub: dcli-grub-sync ran without root"
 else
     ok "grub: dcli-grub-sync refuses to run without root"
@@ -664,6 +664,7 @@ printf '[wallpaper]\nx = 1\n\n    [wallpaper.default]\n    path = "%s"\n\n    [w
     "$wp_home/pics/a.png" "$wp_home/pics/c.png" >"$wp_home/.local/state/noctalia/settings.toml"
 ln -s "$wp_home/pics/d.png" "$wp_home/.local/state/omarchy/current/background"
 png_bytes >"$wp_home/.local/share/xenon-shell/Assets/default_wallpaper.png"
+# shellcheck disable=SC2088  # the literal ~ is the HOME-relative fixture record under test
 echo '~/pics/x.png' >"$wp_home/.local/state/ryoku-wallpaper"
 printf '{"wall":""}\n' >"$wp_home/.local/state/rice/glyph.json"
 wp_of() { SHELL_WALLPAPER_HOME="$wp_home" bash -c '. "'"$REPO_DIR"'/scripts/lib/wallpaper.sh"; shell_wallpaper "$1"' _ "$1"; }
@@ -947,12 +948,19 @@ else
     bad "sddm: switch-shell.sh SDDM hook or dry-run plan line missing"
 fi
 
+# ── terminal: the declarative variant registry (focused gate) ─────────────────
+if t_variants=$(bash "$REPO_DIR/tests/variant-registry.sh" 2>&1); then
+    ok "terminal: variant registry focused gate passes"
+else
+    bad "terminal: variant registry gate: $t_variants"
+fi
+
 # ── terminal: every shell has a prompt and a fastfetch config ────────────────
 # Static: each registry shell resolves to an upstream path (read live from its
-# checkout) or a committed dotfiles/terminal template. Every template (main and
-# _alt, _alt-v2) must render with nothing left unfilled and yield configs
-# fastfetch and starship accept; a live palette file must reach the rendered
-# output, and
+# checkout) or a committed dotfiles/terminal template. Every template (main,
+# _alt, _pixel, _legacy and _themes) must render with nothing left unfilled and
+# yield configs fastfetch and starship accept; a live palette file must reach
+# the rendered output, and
 # --refresh must pick up a palette change. apply-terminal-theme.sh retargets
 # fixture links without touching real files, and backs up (never deletes) a real
 # file in the way. All rendering goes to a fixture TERMINAL_STATE_DIR, never the
@@ -975,48 +983,53 @@ else
     bad "terminal: no source for:$terminal_missing"
 fi
 
-# The alt-v2 layer is ours for every shell, unlike _alt which may defer upstream.
-terminal_v2_missing=""
+# The main layer is ours for every shell, unlike _alt which may defer upstream.
+terminal_main_missing=""
 for name in "${registry_shells[@]}"; do
     for tool in starship fastfetch; do
         if [ "$tool" = starship ]; then
-            path="$REPO_DIR/dotfiles/terminal/_alt-v2/$name/starship.toml"
+            path="$REPO_DIR/dotfiles/terminal/$name/starship.toml"
         else
-            path="$REPO_DIR/dotfiles/terminal/_alt-v2/$name/fastfetch/config.jsonc"
+            path="$REPO_DIR/dotfiles/terminal/$name/fastfetch/config.jsonc"
         fi
-        [ -f "$path" ] || terminal_v2_missing="$terminal_v2_missing $name/$tool"
+        [ -f "$path" ] || terminal_main_missing="$terminal_main_missing $name/$tool"
     done
 done
-if [ -z "$terminal_v2_missing" ]; then
-    ok "terminal: every registry shell has an alt-v2 starship and fastfetch config"
+if [ -z "$terminal_main_missing" ]; then
+    ok "terminal: every registry shell has a main starship and fastfetch config"
 else
-    bad "terminal: no alt-v2 source for:$terminal_v2_missing"
+    bad "terminal: no main source for:$terminal_main_missing"
 fi
-# alt-v3 is alt-v2 with a pixel logo: same modules, so the two must not drift.
-terminal_v3_drift=""
+# Pixel keeps main's modules with a pixel logo. Caelestia and cykler are the
+# exception: their main is the _alt dashboard, while their pixel greetings
+# intentionally keep the older aurora/notch pixel art, so they cannot match.
+terminal_pixel_drift=""
 for name in "${registry_shells[@]}"; do
-    v2="$REPO_DIR/dotfiles/terminal/_alt-v2/$name/fastfetch"
-    v3="$REPO_DIR/dotfiles/terminal/_alt-v3/$name/fastfetch"
-    if [ ! -f "$v3/config.jsonc" ] || [ ! -f "$v3/logo.txt" ] || [ ! -f "$v2/logo.png" ]; then
-        terminal_v3_drift="$terminal_v3_drift $name(missing)"
+    case "$name" in
+        caelestia | cykler) continue ;;
+    esac
+    main_dir="$REPO_DIR/dotfiles/terminal/$name/fastfetch"
+    pixel_dir="$REPO_DIR/dotfiles/terminal/_pixel/$name/fastfetch"
+    if [ ! -f "$pixel_dir/config.jsonc" ] || [ ! -f "$pixel_dir/logo.txt" ] || [ ! -f "$main_dir/logo.png" ]; then
+        terminal_pixel_drift="$terminal_pixel_drift $name(missing)"
         continue
     fi
-    if ! diff -q <(grep -v '^//' "$v2/config.jsonc" | jq -S 'del(.logo)') \
-        <(grep -v '^//' "$v3/config.jsonc" | jq -S 'del(.logo)') >/dev/null; then
-        terminal_v3_drift="$terminal_v3_drift $name(drift)"
+    if ! diff -q <(grep -v '^//' "$main_dir/config.jsonc" | jq -S 'del(.logo)') \
+        <(grep -v '^//' "$pixel_dir/config.jsonc" | jq -S 'del(.logo)') >/dev/null; then
+        terminal_pixel_drift="$terminal_pixel_drift $name(drift)"
     fi
 done
-if [ -z "$terminal_v3_drift" ]; then
-    ok "terminal: every alt-v3 greeting matches alt-v2 apart from its pixel logo"
+if [ -z "$terminal_pixel_drift" ]; then
+    ok "terminal: every pixel greeting matches main apart from its pixel logo (caelestia/cykler exempt: main is the alt dashboard)"
 else
-    bad "terminal: alt-v3 out of step with alt-v2:$terminal_v3_drift"
+    bad "terminal: pixel out of step with main:$terminal_pixel_drift (caelestia/cykler exempt: main is the alt dashboard)"
 fi
 # fish_greeting treats a caelestia config with `"logo": null` as upstream and
-# prints its own banner first; the alt-v2 cover must not match that probe.
-if grep -q '"logo": null' "$REPO_DIR/dotfiles/terminal/_alt-v2/caelestia/fastfetch/config.jsonc"; then
-    bad "terminal: caelestia alt-v2 would trigger fish_greeting's upstream banner"
+# prints its own banner first; the main cover must not match that probe.
+if grep -q '"logo": null' "$REPO_DIR/dotfiles/terminal/caelestia/fastfetch/config.jsonc"; then
+    bad "terminal: caelestia main would trigger fish_greeting's upstream banner"
 else
-    ok "terminal: caelestia alt-v2 owns its greeting (no upstream banner probe)"
+    ok "terminal: caelestia main owns its greeting (no upstream banner probe)"
 fi
 
 t_home="$fixture_home/term"
@@ -1028,15 +1041,17 @@ t_render_all=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" bash -c '
     . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
     for src in "$TERMINAL_DOTFILES_DIR"/*/starship.toml "$TERMINAL_DOTFILES_DIR"/*/fastfetch \
                "$TERMINAL_DOTFILES_DIR"/_alt/*/starship.toml "$TERMINAL_DOTFILES_DIR"/_alt/*/fastfetch \
-               "$TERMINAL_DOTFILES_DIR"/_alt-v2/*/starship.toml "$TERMINAL_DOTFILES_DIR"/_alt-v2/*/fastfetch \
-               "$TERMINAL_DOTFILES_DIR"/_alt-v3/*/fastfetch \
+               "$TERMINAL_DOTFILES_DIR"/_pixel/*/starship.toml "$TERMINAL_DOTFILES_DIR"/_pixel/*/fastfetch \
+               "$TERMINAL_DOTFILES_DIR"/_legacy/*/starship.toml "$TERMINAL_DOTFILES_DIR"/_legacy/*/fastfetch \
                "$TERMINAL_DOTFILES_DIR"/_themes/*/starship.toml "$TERMINAL_DOTFILES_DIR"/_themes/*/fastfetch; do
         [ -e "$src" ] || continue
         rel=${src#"$TERMINAL_DOTFILES_DIR"/}
         shell=${rel%%/*}
-        case "$shell" in _alt|_alt-v2|_alt-v3) shell=${rel#*/}; shell=${shell%%/*} ;; _themes) shell=xenon ;; esac
+        case "$shell" in _alt|_pixel|_legacy) shell=${rel#*/}; shell=${shell%%/*} ;; _themes) shell=xenon ;; esac
         terminal_render "$shell" "$src" 2>/dev/null || { echo "render:$rel"; continue; }
-        out=$(terminal_rendered_path "$src")
+        # The alt dashboard serves caelestia and cykler; the shell hint keeps
+        # its render under main/<shell> rather than alt/<shell>.
+        out=$(terminal_rendered_path "$src" "$shell")
         grep -rIq "{{" "$out" && echo "unfilled:$rel"
         if [ -d "$out" ]; then
             command -v fastfetch >/dev/null 2>&1 || continue
@@ -1091,79 +1106,144 @@ if t_apply --refresh && grep -q '#fe0dcb' "$t_home/.config/starship.toml"; then
 else
     bad "terminal: --refresh did not pick up the new palette"
 fi
-t_apply --alt-v2 xenon
+t_apply --pixel xenon
 xenon_palette "#0af00d"
-if [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/alt-v2/xenon/starship.toml" ] &&
-    t_apply --refresh && grep -q '#0af00d' "$t_home/.config/starship.toml"; then
-    ok "terminal: --refresh follows an alt-v2 link"
+t_pixel_sig=$(cat "$t_state/render/pixel/xenon/fastfetch.sig" 2>/dev/null || true)
+if [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/xenon/starship.toml" ] &&
+    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/pixel/xenon/fastfetch" ] &&
+    [ -n "$t_pixel_sig" ] && t_apply --refresh &&
+    [ "$(cat "$t_state/render/pixel/xenon/fastfetch.sig" 2>/dev/null)" != "$t_pixel_sig" ]; then
+    ok "terminal: --refresh follows a pixel link"
 else
-    bad "terminal: --refresh did not follow the alt-v2 link"
+    bad "terminal: --refresh did not follow the pixel link"
 fi
-t_apply xenon
-if [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/xenon/starship.toml" ]; then
-    ok "terminal: --alt-v2 is one switch, then the plain config returns"
+# An old render/alt-v3/ link keeps working: --refresh writes back through the
+# link instead of moving it to the new pixel prefix.
+t_old_prefix="$t_state/render/alt-v3/xenon/fastfetch"
+mkdir -p "${t_old_prefix%/*}"
+mv "$t_state/render/pixel/xenon/fastfetch" "$t_old_prefix"
+for suffix in sig palette; do
+    [ -e "$t_state/render/pixel/xenon/fastfetch.$suffix" ] &&
+        mv "$t_state/render/pixel/xenon/fastfetch.$suffix" "$t_old_prefix.$suffix"
+done
+ln -sfn "$t_old_prefix" "$t_home/.config/fastfetch"
+t_old_sig=$(cat "$t_old_prefix.sig")
+xenon_palette "#7c1de0"
+if [ -n "$t_old_sig" ] && t_apply --refresh &&
+    [ "$(cat "$t_old_prefix.sig")" != "$t_old_sig" ] &&
+    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_old_prefix" ] &&
+    [ ! -e "$t_state/render/pixel/xenon/fastfetch" ]; then
+    ok "terminal: --refresh re-renders an old alt-v3 link in place"
 else
-    bad "terminal: --alt-v2 did not return to the main config"
+    bad "terminal: --refresh did not refresh the old alt-v3 link in place"
+fi
+# The old prefix was only a fixture; leaving it behind would make later legs
+# look like a stale link survived a switch.
+rm -rf "$t_old_prefix" "$t_old_prefix.sig" "$t_old_prefix.palette"
+t_apply xenon
+if [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/xenon/starship.toml" ] &&
+    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/main/xenon/fastfetch" ]; then
+    ok "terminal: --pixel is one switch, then the plain config returns"
+else
+    bad "terminal: --pixel did not return to the main config"
 fi
 t_alt=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --alt caelestia 2>&1)
-if grep -q "render/alt/caelestia/starship.toml" <<<"$t_alt" && grep -q "render/alt/caelestia/fastfetch" <<<"$t_alt"; then
+# Caelestia's alt is its main dashboard, so both resolve under the main prefix.
+if grep -q "render/main/caelestia/starship.toml" <<<"$t_alt" && grep -q "render/main/caelestia/fastfetch" <<<"$t_alt"; then
     ok "terminal: --alt resolves the opt-in alternates"
 else
     bad "terminal: --alt did not pick _alt/caelestia: $t_alt"
 fi
 t_alt2=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --alt-v2 caelestia 2>&1)
-if grep -q "render/alt-v2/caelestia/starship.toml" <<<"$t_alt2" && grep -q "render/alt-v2/caelestia/fastfetch" <<<"$t_alt2"; then
-    ok "terminal: --alt-v2 resolves the second opt-in layer"
+if grep -q "render/main/caelestia/starship.toml" <<<"$t_alt2" && grep -q "render/main/caelestia/fastfetch" <<<"$t_alt2"; then
+    ok "terminal: the --alt-v2 alias resolves the main configs"
 else
-    bad "terminal: --alt-v2 did not pick _alt-v2/caelestia: $t_alt2"
+    bad "terminal: --alt-v2 did not alias main: $t_alt2"
 fi
 # (re-applying caelestia after --use upstream fails here by design: the fixture
 # has no caelestia checkout, so the link is left alone and the exit is non-zero)
 printf 'caelestia\n' >"$t_home/.config/hypr/shells/active.conf"
-if t_apply --use alt-v2 && [ -e "$t_state/prefer-alt-v2" ] && [ ! -e "$t_state/prefer-alt" ] &&
-    [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/alt-v2/caelestia/starship.toml" ] &&
-    t_apply noctalia && [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/alt-v2/noctalia/starship.toml" ] &&
-    t_apply --use alt && [ -e "$t_state/prefer-alt" ] && [ ! -e "$t_state/prefer-alt-v2" ] &&
-    [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/alt/caelestia/starship.toml" ] &&
+if t_apply --use pixel && [ -e "$t_state/prefer-pixel" ] && [ ! -e "$t_state/prefer-alt" ] &&
+    [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/caelestia/starship.toml" ] &&
+    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/pixel/caelestia/fastfetch" ] &&
     t_apply noctalia && [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/noctalia/starship.toml" ] &&
-    { t_apply --use upstream || true; } && [ ! -e "$t_state/prefer-alt" ] && [ ! -e "$t_state/prefer-alt-v2" ]; then
-    ok "terminal: --use alt-v2 persists, --use alt supersedes it, --use upstream ends both"
+    t_apply --use alt && [ -e "$t_state/prefer-alt" ] && [ ! -e "$t_state/prefer-pixel" ] &&
+    [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/caelestia/starship.toml" ] &&
+    t_apply noctalia && [ "$(readlink -f "$t_home/.config/starship.toml")" = "$t_state/render/main/noctalia/starship.toml" ] &&
+    { t_apply --use upstream || true; } && [ ! -e "$t_state/prefer-alt" ] && [ ! -e "$t_state/prefer-pixel" ]; then
+    ok "terminal: --use pixel persists, --use alt supersedes it, --use upstream ends both"
 else
-    bad "terminal: --use alt-v2|alt|upstream did not persist or reset"
+    bad "terminal: --use pixel|alt|upstream did not persist or reset"
 fi
-t_alt3=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --alt-v3 caelestia 2>&1)
-if grep -q "render/alt-v2/caelestia/starship.toml" <<<"$t_alt3" && grep -q "render/alt-v3/caelestia/fastfetch" <<<"$t_alt3"; then
-    ok "terminal: --alt-v3 wears the pixel greeting over alt-v2's prompt"
+t_pixel=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --pixel caelestia 2>&1)
+if grep -q "render/main/caelestia/starship.toml" <<<"$t_pixel" && grep -q "render/pixel/caelestia/fastfetch" <<<"$t_pixel"; then
+    ok "terminal: --pixel wears the pixel greeting over main's prompt"
 else
-    bad "terminal: --alt-v3 did not resolve _alt-v3 fastfetch + _alt-v2 starship: $t_alt3"
+    bad "terminal: --pixel did not resolve _pixel fastfetch + main starship: $t_pixel"
 fi
-if t_apply --use alt-v3 && [ -e "$t_state/prefer-alt-v3" ] && [ ! -e "$t_state/prefer-alt-v2" ] &&
-    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/alt-v3/caelestia/fastfetch" ] &&
-    t_apply --use alt-v2 && [ ! -e "$t_state/prefer-alt-v3" ] &&
-    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/alt-v2/caelestia/fastfetch" ]; then
-    ok "terminal: --use alt-v3 persists and alt-v2 supersedes it"
+if t_apply --use pixel && [ -e "$t_state/prefer-pixel" ] && [ ! -e "$t_state/prefer-alt" ] &&
+    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/pixel/caelestia/fastfetch" ] &&
+    t_apply --use alt-v2 && [ ! -e "$t_state/prefer-pixel" ] &&
+    [ "$(readlink -f "$t_home/.config/fastfetch")" = "$t_state/render/main/caelestia/fastfetch" ]; then
+    ok "terminal: --use pixel persists and the --alt-v2 alias supersedes it"
 else
-    bad "terminal: --use alt-v3 did not persist or reset"
+    bad "terminal: --use pixel did not persist or the --alt-v2 alias did not reset it"
 fi
-t_apply --use alt-v2
-t_alt_oneshot=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --alt caelestia 2>&1)
-if grep -q "render/alt/caelestia/starship.toml" <<<"$t_alt_oneshot"; then
-    ok "terminal: a one-shot --alt wins over a standing alt-v2 choice"
+t_apply --use pixel
+t_main_oneshot=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --alt-v2 caelestia 2>&1)
+if grep -q "render/main/caelestia/starship.toml" <<<"$t_main_oneshot" &&
+    ! grep -q "render/pixel/" <<<"$t_main_oneshot"; then
+    ok "terminal: a one-shot --alt-v2 (main) wins over a standing pixel choice"
 else
-    bad "terminal: --alt lost to the standing alt-v2 flag: $t_alt_oneshot"
+    bad "terminal: --alt-v2 lost to the standing pixel choice: $t_main_oneshot"
 fi
-t_apply --use upstream
+t_apply --use main
 t_fallback="$fixture_home/term-fallback"
 mkdir -p "$t_fallback/xenon"
 cp "$REPO_DIR/dotfiles/terminal/xenon/starship.toml" "$t_fallback/xenon/"
 cp -r "$REPO_DIR/dotfiles/terminal/xenon/fastfetch" "$t_fallback/xenon/"
-t_fallback_src=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" TERMINAL_DOTFILES_DIR="$t_fallback" TERMINAL_PREFER_ALT_V2=1 bash -c '
+t_fallback_src=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" TERMINAL_DOTFILES_DIR="$t_fallback" TERMINAL_PREFER_PIXEL=1 bash -c '
     . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh"; . "'"$REPO_DIR"'/scripts/lib/palette.sh"; . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh"
     terminal_source starship xenon')
 if [ "$t_fallback_src" = "$t_fallback/xenon/starship.toml" ]; then
-    ok "terminal: alt-v2 preference falls back to main when a shell has no alt-v2"
+    ok "terminal: pixel's prompt inherits main when a shell has no pixel template"
 else
-    bad "terminal: alt-v2 fallback resolved '$t_fallback_src'"
+    bad "terminal: pixel fallback resolved '$t_fallback_src'"
+fi
+# doctor must name the selected variant, not hardcode main: terminal_target
+# resolves through the saved/one-shot channel, so a worn pixel link is pixel's.
+# Extract the read-only check rather than running doctor's live-system checks.
+t_doctor_fn=$(mktemp /tmp/smoke-doctor-fn.XXXXXX)
+sed -n '/^check_terminal_theme()/,/^}/p' "$REPO_DIR/scripts/doctor.sh" >"$t_doctor_fn"
+t_doctor_state="$fixture_home/doctor-state"
+mkdir -p "$t_doctor_state"
+: >"$t_doctor_state/prefer-pixel"
+printf 'xenon\n' >"$t_home/.config/hypr/shells/active.conf"
+HOME="$t_home" TERMINAL_STATE_DIR="$t_doctor_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" xenon >/dev/null 2>&1
+t_doctor_check() {
+    HOME="$t_home" TERMINAL_STATE_DIR="$t_doctor_state" bash -c '
+        . "'"$REPO_DIR"'/scripts/lib/shell-common.sh" || exit 1
+        . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh" || exit 1
+        . "'"$REPO_DIR"'/scripts/lib/palette.sh" || exit 1
+        . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
+        ok() { printf "ok    %s\n" "$1"; }
+        warn() { printf "WARN  %s\n" "$1"; }
+        . "'"$t_doctor_fn"'" || exit 1
+        check_terminal_theme
+    ' 2>&1
+}
+t_doctor_saved=$(t_doctor_check)
+# The ambient leg must prove the env alias on its own; a saved prefer-pixel
+# would select pixel in both legs and hide a broken alias path.
+rm -f "$t_doctor_state"/prefer-*
+t_doctor_ambient=$(TERMINAL_PREFER_ALT_V3=1 t_doctor_check)
+rm -f "$t_doctor_fn"
+if grep -q 'fastfetch follows xenon (pixel, --pixel)' <<<"$t_doctor_saved" &&
+    grep -q 'fastfetch follows xenon (pixel, --pixel)' <<<"$t_doctor_ambient" &&
+    ! grep -q 'fastfetch follows xenon (main' <<<"$t_doctor_saved"; then
+    ok "doctor: saved and aliased one-shot pixel selections are reported by canonical id"
+else
+    bad "doctor: non-main selection mislabeled: saved='$t_doctor_saved' ambient='$t_doctor_ambient'"
 fi
 t_bad_dir="$fixture_home/term-bad"
 mkdir -p "$t_bad_dir/xenon"
@@ -1229,28 +1309,30 @@ if t_apply --theme transit xenon &&
 else
     bad "theme: --theme did not link the theme or did not return to main"
 fi
-if t_apply --use alt-v2 && [ -e "$t_state/prefer-alt-v2" ] &&
+if t_apply --use pixel && [ -e "$t_state/prefer-pixel" ] &&
     t_apply --use theme:transit && [ "$(cat "$t_state/theme")" = transit ] &&
-    [ ! -e "$t_state/prefer-alt" ] && [ ! -e "$t_state/prefer-alt-v2" ] && [ ! -e "$t_state/prefer-alt-v3" ] &&
+    [ ! -e "$t_state/prefer-alt" ] && [ ! -e "$t_state/prefer-pixel" ] &&
     [ "$(t_link starship.toml)" = "$t_state/render/theme/transit/starship.toml" ] &&
     t_apply noctalia &&
     [ "$(t_link starship.toml)" = "$t_state/render/theme/transit/starship.toml" ] &&
     [ "$(t_link fastfetch)" = "$t_state/render/theme/transit/fastfetch" ] &&
     t_apply --use alt-v2 && [ ! -e "$t_state/theme" ]; then
-    ok "theme: --use theme:transit persists across shells and clears alt flags"
+    ok "theme: --use theme:transit persists across shells and clears variant choices"
 else
-    bad "theme: --use theme:transit did not persist, clear the alt flags, or yield to --use alt-v2"
+    bad "theme: --use theme:transit did not persist, clear the variant choices, or yield to --use alt-v2"
 fi
-t_apply --use upstream
+t_apply --use main
 t_apply xenon
 t_apply --use theme:transit
-t_theme_oneshot=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --alt-v2 xenon 2>&1)
-if grep -q "render/alt-v2/xenon/starship.toml" <<<"$t_theme_oneshot" && ! grep -q "render/theme/" <<<"$t_theme_oneshot"; then
-    ok "theme: a one-shot --alt-v2 beats a saved theme"
+t_theme_oneshot=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" "$REPO_DIR/scripts/apply-terminal-theme.sh" --dry-run --pixel xenon 2>&1)
+if grep -q "render/main/xenon/starship.toml" <<<"$t_theme_oneshot" &&
+    grep -q "render/pixel/xenon/fastfetch" <<<"$t_theme_oneshot" &&
+    ! grep -q "render/theme/" <<<"$t_theme_oneshot"; then
+    ok "theme: a one-shot --pixel beats a saved theme"
 else
-    bad "theme: a saved theme beat the one-shot --alt-v2: $t_theme_oneshot"
+    bad "theme: a saved theme beat the one-shot --pixel: $t_theme_oneshot"
 fi
-t_apply --use upstream
+t_apply --use main
 t_apply xenon
 t_before_s=$(t_link starship.toml)
 t_before_f=$(t_link fastfetch)
@@ -1411,8 +1493,10 @@ else
 fi
 # The preview paints each shell's still in that shell's palette: glyph's is fine, xenon's red one is refused.
 t_preview_art() { # <shell>: preview the probe theme; prints stderr, returns its status
-    HOME="$t_art_home" TERMINAL_DOTFILES_DIR="$t_art_dot" TERMINAL_ART_DIR="$t_art_dir" \
-        "$REPO_DIR/scripts/preview-terminal-themes.sh" --variant theme:probe "$1" 2>&1 >/dev/null
+    {
+        HOME="$t_art_home" TERMINAL_DOTFILES_DIR="$t_art_dot" TERMINAL_ART_DIR="$t_art_dir" \
+            "$REPO_DIR/scripts/preview-terminal-themes.sh" --variant theme:probe "$1" >/dev/null
+    } 2>&1
 }
 art_palette "#ff0000"
 if t_preview_art glyph >/dev/null && ! t_preview_red=$(t_preview_art xenon) &&
