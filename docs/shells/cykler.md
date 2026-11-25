@@ -125,10 +125,11 @@ upstream-dots deploy): it `place_dir`s over `~/.config/hypr`, which here is a
 - **Terminal** — cykler ships no prompt or greeting upstream, so it reads the
   caelestia-dots copies (`~/.local/share/caelestia/{starship.toml,fastfetch}`)
   and wears this repo's `main` templates like every other shell. Because it is a
-  fork of caelestia, its `main` (caelestia's too) renders the shared dashboard
-  from `dotfiles/terminal/_alt/caelestia/`: the template's signature uses
-  `{{shell}}`, so one file yields both greetings while the render identity stays
-  under `main/<shell>/`, and `--alt` is a harmless no-op on the pair. Its pixel
+  fork of caelestia, its `main` (caelestia's too) renders the dashboard
+  from `dotfiles/terminal/_alt/<shell>/`: each shell's copy carries its own
+  640 px `logo.png`, so the greeting uses the same high-resolution kitty logo as
+  every other main shell, while the render identity stays under `main/<shell>/`.
+  `--alt` is a harmless no-op on the pair. Its pixel
   greeting lives in `_pixel/cykler/` (the old notch art) and the temporary backup
   of the old main in `_legacy/cykler/`; `alt-v2` / `alt-v3` survive only as aliases
   for `main` / `pixel` in `scripts/lib/terminal-variants.sh`.

@@ -24,12 +24,13 @@ TERMINAL_VARIANT_ROWS=(
 )
 
 # Caelestia and its cykler fork wear the alt dashboard as their main greeting.
-# The source keeps living in _alt while the render identity stays under main/,
-# so --refresh can map the rendered path back to the right shell.
+# Each shell's dashboard lives in its own _alt dir so it can carry that shell's
+# own 640 px logo; the render identity stays under main/, so --refresh maps the
+# rendered path back to the right shell.
 # variant|shell|source-rel|render-as
 TERMINAL_VARIANT_OVERRIDES=(
   "main|caelestia|_alt/caelestia|main/caelestia"
-  "main|cykler|_alt/caelestia|main/cykler"
+  "main|cykler|_alt/cykler|main/cykler"
 )
 
 # ── Interface ──────────────────────────────────────────────────────────────────

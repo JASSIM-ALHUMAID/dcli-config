@@ -188,7 +188,7 @@ for shell in caelestia cykler; do
     . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh" || exit 1
     . "'"$REPO_DIR"'/scripts/lib/palette.sh" || exit 1
     . "'"$REPO_DIR"'/scripts/lib/terminal-theme.sh" || exit 1
-    terminal_render "'"$shell"'" "$TERMINAL_DOTFILES_DIR/_alt/caelestia/fastfetch"
+    terminal_render "'"$shell"'" "$TERMINAL_DOTFILES_DIR/_alt/'"$shell"'/fastfetch"
   ' >/dev/null 2>&1; then
     bad "layout: could not render the shared dashboard for $shell"
   fi
@@ -202,10 +202,23 @@ else
   bad "layout: {{shell}} signatures collided (caelestia='$sig_cael', cykler='$sig_cyk')"
 fi
 
+# The main greeting must wear the high-resolution kitty logo like every other
+# main shell, not the alt dashboard's text logo; each shell keeps its own mark.
+for shell in caelestia cykler; do
+  rendered="$render_sig_dir/render/main/$shell/fastfetch"
+  if grep -qF '"type": "kitty"' "$rendered/config.jsonc" 2>/dev/null &&
+      grep -qF '"preserveAspectRatio": true' "$rendered/config.jsonc" 2>/dev/null &&
+      [ -f "$rendered/logo.png" ] && [ -f "$terminal_root/$shell/fastfetch/logo.png" ]; then
+    ok "layout: $shell main uses its own high-resolution kitty logo"
+  else
+    bad "layout: $shell main lacks the high-resolution kitty logo"
+  fi
+done
+
 for shell in caelestia cykler; do
   src=$(terminal_variant_source main fastfetch "$shell")
   case "$(printf '%s' "$src" | cut -f1)" in
-    */_alt/caelestia/fastfetch) ok "registry: main fastfetch for $shell reads the alt dashboard" ;;
+    */_alt/$shell/fastfetch) ok "registry: main fastfetch for $shell reads its alt dashboard" ;;
     *) bad "registry: main fastfetch source for $shell: $src" ;;
   esac
   assert_eq "registry: main fastfetch render identity for $shell" "main/$shell" \
@@ -247,13 +260,13 @@ assert_eq "resolver: the legacy greeting is the legacy template" \
   "$resolver_root/_legacy/xenon/fastfetch" "$(TERMINAL_PREFER_LEGACY=1 terminal_source fastfetch xenon)"
 for shell in caelestia cykler; do
   assert_eq "resolver: $shell fastfetch reads the dashboard source" \
-    "$resolver_root/_alt/caelestia/fastfetch" "$(terminal_source fastfetch "$shell")"
+    "$resolver_root/_alt/$shell/fastfetch" "$(terminal_source fastfetch "$shell")"
   assert_eq "resolver: $shell dashboard renders under main" \
     "$resolver_render/main/$shell/fastfetch" \
-    "$(terminal_rendered_path "$resolver_root/_alt/caelestia/fastfetch" "$shell")"
+    "$(terminal_rendered_path "$resolver_root/_alt/$shell/fastfetch" "$shell")"
   assert_eq "resolver: $shell dashboard file renders under main" \
     "$resolver_render/main/$shell/fastfetch/config.jsonc" \
-    "$(terminal_rendered_path "$resolver_root/_alt/caelestia/fastfetch/config.jsonc" "$shell")"
+    "$(terminal_rendered_path "$resolver_root/_alt/$shell/fastfetch/config.jsonc" "$shell")"
 done
 assert_eq "resolver: legacy renders under legacy" \
   "$resolver_render/legacy/xenon/fastfetch" \

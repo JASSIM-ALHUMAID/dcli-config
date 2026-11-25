@@ -275,12 +275,12 @@ sufficient. Work through all of these:
     patchbay, noctalia's owl and live moon phase, xenon's flame and flight control, ii's
     oscilloscope, pC's preset card, omarchy's omakase menu, glyph's matrix, ryoku's
     Amaterasu issue) — not from its picker blurb. Caelestia and its cykler fork are the one
-    exception: their `main` renders the shared dashboard template from `_alt/caelestia/`
-    (an override row keeps the render identity under `main/<shell>/`), and that template's
-    signature uses `{{shell}}` so one file yields both greetings; `--alt` on those two shells
-    is a harmless no-op, and caelestia's aurora tank survives as its `pixel` art. The
-    greeting's logo is the shell's real brand mark, a square-padded 640 px `logo.png` beside
-    `config.jsonc` (fastfetch `kitty` type, so it also works over ssh);
+    exception: their `main` renders the dashboard template from `_alt/<shell>/` (an override
+    row keeps the render identity under `main/<shell>/`); each copy carries that shell's own
+    640 px `logo.png`, so the high-resolution kitty logo matches every other main greeting.
+    `--alt` on those two shells is a harmless no-op, and caelestia's aurora tank survives as
+    its `pixel` art. The greeting's logo is the shell's real brand mark, a square-padded
+    640 px `logo.png` beside `config.jsonc` (fastfetch `kitty` type, so it also works over ssh);
     `dotfiles/terminal/_pixel/<name>/fastfetch/` repeats the greeting with a half-block
     `logo.txt` (made by `scripts/make-terminal-logo.py`, Pillow, authoring time only); smoke
     fails if the two greetings drift apart, except for caelestia/cykler, whose pixel art
