@@ -5,7 +5,7 @@ Authoring-time tool (needs Pillow); its output, `logo.txt`, is committed, so
 nothing here runs at login. Each terminal cell carries two vertical pixels
 (upper half block, foreground over background), so a COLS-wide logo is
 COLS/2 rows tall. Transparent pixels stay transparent, so the logo sits on any
-terminal background. Used for the alt-v3 layer (dotfiles/terminal/_alt-v3).
+terminal background. Used for the pixel layer (dotfiles/terminal/_pixel).
 
 usage: make-terminal-logo.py <image> <logo.txt> [cols=28]
 """

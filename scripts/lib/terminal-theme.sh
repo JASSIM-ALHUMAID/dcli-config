@@ -73,7 +73,7 @@ TERMINAL_LIVE_DIR="$TERMINAL_STATE_DIR/live"
 # ── Themes ───────────────────────────────────────────────────────────────────
 # terminal_theme_exists <name>: whether <name> is a usable theme — a directory
 # under _themes/ with both templates (one missing either is not a theme yet).
-# A name is never a path, so "../_alt-v2/xenon" is no theme.
+# A name is never a path, so "../xenon" is no theme.
 terminal_theme_exists() {
   case "$1" in "" | .* | */*) return 1 ;; esac
   [ -f "$TERMINAL_THEMES_DIR/$1/starship.toml" ] && [ -f "$TERMINAL_THEMES_DIR/$1/fastfetch/config.jsonc" ]
