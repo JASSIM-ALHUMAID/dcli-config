@@ -36,6 +36,9 @@ WALLPAPER_SOURCES=(
     "xenon|file|.local/share/xenon-shell/Assets/default_wallpaper.png|"
     "glyph|json|.local/state/rice/glyph.json|.wall // empty"
     "ryoku|text|.local/state/ryoku-wallpaper|"
+    # nyx keeps a per-theme override in settings.json; a theme's own picture
+    # (no override) is not a file path here, so this yields none.
+    "nyx|json|.config/nyx/settings.json|.themes[.theme].wallpaper // empty"
 )
 
 wallpaper_home() { echo "${SHELL_WALLPAPER_HOME:-$HOME}"; }

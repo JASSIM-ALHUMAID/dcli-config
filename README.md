@@ -2,10 +2,10 @@
 
 Declarative system config for an Arch/CachyOS + Hyprland machine, managed with
 [dcli](https://gitlab.com/theblackdon) v0.2.2: packages, services, default apps,
-dotfiles and bootstrap hooks. One Hyprland session, eleven switchable desktop
+dotfiles and bootstrap hooks. One Hyprland session, twelve switchable desktop
 shells — my **custom Caelestia fork** as the daily driver, its sibling fork
 cykler, plus ambxst, Dux Shell (DMS), Noctalia, end-4, end4-pC, omarchy, xenon,
-glyph-rice and ryoku.
+glyph-rice, ryoku and nyx (my own caelestia-derived shell).
 
 `dcli sync` on a fresh machine reproduces the full session: SDDM login, uwsm,
 Hyprland, the shell of your choice, with every shell's checkout, dependencies and
@@ -70,11 +70,14 @@ Verify any shell's Hyprland config without switching to it:
 | **xenon** | `qs -c xenon` | `shells/xenon/hyprland.lua` (standalone) | `~/.config/xenon` | `MannuVilasara/xenon-shell` branch `main`, tracked directly |
 | **glyph** | `qs -p ~/.config/quickshell/glyph` | `shells/glyph/hyprland.lua` — a loader that runs the checkout's own Lua config | `~/.config/quickshell/{glyph,rice}` | `Nebelung-cloud/glyph-rice` branch `main`, tracked directly |
 | **ryoku** | `ryoku-shell daemon` | `shells/ryoku/hyprland.lua` (standalone) | `~/.config/ryoku` (daemon-written) | `Ryoku-dev/ryoku` branch `main`, tracked directly |
+| **nyx** | `nyx-shell -d` (package) / `~/Projects/nyx/bin/nyx -d` | `shells/nyx/hyprland.lua` — a loader for the checkout's own Lua config | `~/.config/nyx` | `~/Projects/nyx` checkout; optional `nyx-shell-git` package |
 
-caelestia, ambxst, omarchy and glyph ship complete Hyprland configs, so we load
-theirs (the last two through a loader) and layer local tweaks on top; ryoku's
-distro config is deliberately not loaded — the rest are standalone configs here
-that share the `dotfiles/hypr/common/` preference layer.
+caelestia, ambxst, omarchy, glyph and nyx ship complete Hyprland configs, so we
+load theirs (the last three through a loader); the loader layers house
+preferences on omarchy and glyph, while nyx's theme tokens own its look, so its
+loader adds only the switcher. ryoku's distro config is deliberately not loaded
+— the rest are standalone configs here that share the
+`dotfiles/hypr/common/` preference layer.
 The wezterm config has its own history at
 [JASSIM-ALHUMAID/wezterm](https://github.com/JASSIM-ALHUMAID/wezterm).
 

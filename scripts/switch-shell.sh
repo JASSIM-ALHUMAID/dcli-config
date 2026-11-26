@@ -1,5 +1,5 @@
 #!/bin/bash
-# Switch between Hyprland shells: caelestia | cykler | ambxst | dms | noctalia | end4 | end4pc | omarchy | xenon | glyph | ryoku
+# Switch between Hyprland shells: caelestia | cykler | ambxst | dms | noctalia | end4 | end4pc | omarchy | xenon | glyph | ryoku | nyx
 # Usage: switch-shell.sh [--dry-run] [shell]
 #   no argument = interactive fuzzel picker (falls back to usage text)
 #   --dry-run   = print the teardown/launch plan and the active.conf that would
@@ -230,6 +230,15 @@ declare -A MATCH_SPECS=(
 -f qs -c shell
 -f qs -c hub
 -f qs -c ryostore'
+  # nyx is selected by path (`qs -p <root>`), from the checkout or the packaged
+  # /usr/share/nyx tree, never by `-c`. Anchor on the whole invocation so a
+  # path that merely contains "nyx" (an editor, a backup) cannot match. The
+  # lock process is a second instance with lock.qml; it is killed with the
+  # shell but does not count as "already running" in the launch guard.
+  [nyx]='-f qs -p [^ ]*/Projects/nyx( -d)?$
+-f qs -p /usr/share/nyx( -d)?$
+-f qs -p [^ ]*/Projects/nyx/lock[.]qml
+-f qs -p /usr/share/nyx/lock[.]qml'
 )
 
 # Not owned by any one shell: helpers that previous shells' configs leave
@@ -265,6 +274,43 @@ quit_ambxst() { pgrep -A -f "ambxst/shell.qml" >/dev/null 2>&1 && ambxst quit 2>
 # supervises and reaps them before exiting. Only ask when the daemon is running
 # — a stray client would just fail to connect and print an error.
 quit_ryoku() { pgrep -A -x ryoku-shell >/dev/null 2>&1 && "$HOME/.local/bin/ryoku-shell" quit 2>/dev/null; }
+
+# nyx is a checkout (or the optional nyx-shell package). The installed command
+# wins, matching the loader in shells/nyx/hyprland.lua. bin/nyx resolves its own
+# root with readlink -f and exports QML_IMPORT_PATH for Nyx.Kit, so launching
+# the command is the one place that knows both.
+NYX_INSTALLED_COMMAND=/usr/bin/nyx-shell
+NYX_CHECKOUT="$HOME/Projects/nyx"
+
+nyx_command() {
+    if [ -x "$NYX_INSTALLED_COMMAND" ]; then
+        echo "$NYX_INSTALLED_COMMAND"
+    elif [ -x "$NYX_CHECKOUT/bin/nyx" ]; then
+        echo "$NYX_CHECKOUT/bin/nyx"
+    else
+        return 1
+    fi
+}
+
+nyx_root() {
+    local command
+    command=$(nyx_command) || return 1
+    command=$(readlink -f "$command") || return 1
+    (cd "$(dirname "$command")/.." && pwd -P)
+}
+
+# nyx has no quit verb of its own. Quickshell's CLI kills an instance by config
+# path, which is exactly how nyx is selected; ask it for the desktop and for
+# the lock process separately. A missing instance is not an error (the teardown
+# calls this for every shell, running or not).
+quit_nyx() {
+    command -v qs >/dev/null 2>&1 || return 0
+    local root
+    root=$(nyx_root) || return 0
+    qs kill -p "$root" 2>/dev/null
+    qs kill -p "$root/lock.qml" 2>/dev/null
+    return 0
+}
 
 # dms and noctalia are exec-once'd from their shell conf, but exec-once does
 # not re-fire on `hyprctl reload`, so they are started here too (guarded by the
@@ -351,6 +397,17 @@ launch_ryoku() {
   # launch-ryoku.sh is the one launch definition, shared with
   # shells/ryoku/hyprland/execs.lua (session PATH, ryogami, deployed mode).
   "$SCRIPT_DIR/launch-ryoku.sh" &
+  disown
+}
+launch_nyx() {
+  local cmd
+  if ! cmd=$(nyx_command); then
+    echo "!! nyx: neither $NYX_INSTALLED_COMMAND nor $NYX_CHECKOUT/bin/nyx is installed" >&2
+    return 1
+  fi
+  # -d detaches, like the separate session launcher; bin/nyx owns the root and
+  # QML_IMPORT_PATH for Nyx.Kit.
+  "$cmd" -d &
   disown
 }
 
@@ -478,6 +535,14 @@ variant_installed "$SHELL_NAME" || {
   echo "Error: $SHELL_NAME is not installed (run scripts/setup-$SHELL_NAME.sh)" >&2
   exit 1
 }
+
+# nyx has two sources and no setup hook; refuse before the teardown when
+# neither the package nor the checkout is there. Killing caelestia and then
+# finding nothing to launch is the one failure this check exists to prevent.
+if [ "$SHELL_NAME" = nyx ] && ! nyx_command >/dev/null 2>&1; then
+  echo "Error: nyx is not installed (looked for $NYX_INSTALLED_COMMAND and $NYX_CHECKOUT/bin/nyx)" >&2
+  exit 1
+fi
 
 # ── Switch over ──────────────────────────────────────────────────────────────
 # Snapshot the OUTGOING shell before anything is torn down — its theming has to

@@ -27,3 +27,6 @@ omarchy|shells/omarchy/hyprland.lua|omarchy.png|DHH's opinionated Arch, in quick
 xenon|shells/xenon/hyprland.lua|xenon.svg|MannuVilasara's lean quickshell take
 glyph|shells/glyph/hyprland.lua|glyph.svg|Nothing-OS dots & dot-matrix soul
 ryoku|shells/ryoku/hyprland.lua|ryoku.png|The whole Ryoku desktop, as shipped
+# nyx is a checkout (or the optional nyx-shell package) and loads its own
+# Hyprland config through shells/nyx/hyprland.lua, a loader like glyph's.
+nyx|shells/nyx/hyprland.lua|nyx.svg|caelestia-derived, flat settings, Hyprland pages

@@ -1,0 +1,36 @@
+description: nyx - the caelestia-derived Quickshell shell, run from its checkout (or the nyx-shell package)
+
+# Runtime deps from nyx's packaging/PKGBUILD and the services it starts. A few
+# are already owned by base or caelestia, and are repeated on purpose: disabling
+# another shell must not break nyx.
+#
+# Do NOT declare quickshell/quickshell-git here: the provider has exactly one
+# owner, modules/shells-quickshell{,-git}.yaml (docs/PACKAGE-CONFLICTS.md).
+# nyx runs on whichever provider is enabled.
+packages:
+  - bash                    # bin/nyx is a bash script
+  - brightnessctl           # the brightness service and its OSD actions
+  - hyprland                # Hyprland 0.57+ reads nyx's Lua config natively
+  - qt6-declarative         # QtQuick, which every QML file imports
+  - qt6-m3shapes-git        # AUR - Material 3 shapes for the caelestia theme
+  - cliphist                # clipboard history service
+  - wl-clipboard            # clipboard copy and the history watcher
+  - hyprsunset              # night light service
+  - hyprlock                # SUPER + L until nyx's own lock part is approved
+  - imagemagick             # ImageSample: the wallpaper's colours for "auto"
+  - util-linux              # setpriv, which supervises nyx's owned daemons
+  - skwd-wall-v2-bin        # AUR - wallpaper drawing and transitions
+
+# No setup hook: the checkout at ~/Projects/nyx is the source of truth and
+# switch-shell.sh launches it directly. Nothing is cloned, built or written
+# into the user's config. The optional Arch package (nyx-shell-git) is built
+# from the same tree with packaging/PKGBUILD; when installed, /usr/bin/nyx-shell
+# and /usr/share/nyx are preferred automatically by the loader and launcher.
+#
+# The shell writes only its own namespace: ~/.config/nyx (settings.json,
+# hypr/user/*.lua), ~/.local/state/nyx, ~/.cache/nyx, ~/.local/share/nyx and
+# the session marker in $XDG_RUNTIME_DIR/nyx. It does not write ~/.config/hypr,
+# SDDM or GRUB.
+#
+# ~/.config/hypr/shells/nyx/hyprland.lua is the loader for hypr/nyx.lua;
+# switch with: scripts/switch-shell.sh nyx

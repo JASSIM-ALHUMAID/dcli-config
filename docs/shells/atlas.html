@@ -280,7 +280,7 @@
   with <code>scripts/switch-quickshell.sh</code>, never by enabling modules by hand.</div>
 
   <nav aria-label="Shells">
-    <a href="#caelestia">caelestia</a><a href="#cykler">cykler</a><a href="#ambxst">ambxst</a><a href="#dms">dms</a><a href="#noctalia">noctalia</a><a href="#end4">end4</a><a href="#end4pc">end4pc</a><a href="#omarchy">omarchy</a><a href="#xenon">xenon</a><a href="#glyph">glyph</a><a href="#ryoku">ryoku</a>
+    <a href="#caelestia">caelestia</a><a href="#cykler">cykler</a><a href="#ambxst">ambxst</a><a href="#dms">dms</a><a href="#noctalia">noctalia</a><a href="#end4">end4</a><a href="#end4pc">end4pc</a><a href="#omarchy">omarchy</a><a href="#xenon">xenon</a><a href="#glyph">glyph</a><a href="#ryoku">ryoku</a><a href="#nyx">nyx</a>
   </nav>
 </header>
 
@@ -300,6 +300,7 @@
     <tr><td><a href="#xenon">xenon</a> <span class="badge b-checkout">checkout</span></td><td><code>qs -c xenon</code></td><td>checkout, deps in module</td><td class="path">~/.local/share/xenon-shell</td><td><code>update-xenon.sh</code></td></tr>
     <tr><td><a href="#glyph">glyph</a> <span class="badge b-checkout">checkout</span></td><td><code>qs -p ~/.config/quickshell/glyph</code></td><td>rice checkout, never its installer</td><td class="path">~/.local/share/glyph-rice</td><td><code>update-glyph.sh</code></td></tr>
     <tr><td><a href="#ryoku">ryoku</a> <span class="badge b-checkout">checkout</span></td><td><code>ryoku-shell daemon</code></td><td>distro checkout + local Go/Qt build</td><td class="path">~/.local/share/ryoku-shell</td><td><code>update-ryoku.sh</code></td></tr>
+    <tr><td><a href="#nyx">nyx</a> <span class="badge b-checkout">checkout</span></td><td><code>nyx-shell -d</code> / <code>bin/nyx -d</code></td><td>owner's own shell, caelestia-derived</td><td class="path">~/Projects/nyx (or /usr/share/nyx)</td><td>owner's checkout (report only)</td></tr>
   </tbody>
 </table>
 </div>
@@ -520,12 +521,32 @@ directly with no fork, <span class="badge b-pkg">package</span> is pacman-manage
   </ul>
 </section>
 
+<section class="shell" id="nyx">
+  <div class="shell-head"><h3>nyx</h3><span class="badge b-checkout">checkout</span><span class="launch">nyx-shell -d</span></div>
+  <p><strong>nyx</strong> is the owner's own caelestia-derived Quickshell shell: swappable parts, a flat
+  settings app with Hyprland pages, and a generated Hyprland config. It is a standalone project, not
+  a dcli fork; dcli only adds it as one more shell.</p>
+  <dl class="paths">
+    <dt>Source</dt><dd class="path">~/Projects/nyx — the owner's checkout; optional <code>nyx-shell-git</code> package installs the same tree at /usr/share/nyx</dd>
+    <dt>Command</dt><dd class="path">bin/nyx — resolves its root and exports QML_IMPORT_PATH for Nyx.Kit; /usr/bin/nyx-shell is the packaged name</dd>
+    <dt>Config</dt><dd class="path">~/.config/nyx — settings.json and the first-run hypr/user layer; written by nyx only</dd>
+    <dt>Hyprland</dt><dd class="path">dotfiles/hypr/shells/nyx/hyprland.lua — loader for hypr/nyx.lua; adds only SUPER+SHIFT+O</dd>
+    <dt>Update</dt><dd>the owner's checkout; <code>update-shells.sh nyx</code> reports only</dd>
+  </dl>
+  <ul class="notes">
+    <li>The loader does not use the house <code>common/</code> layer: nyx's theme tokens own gaps, borders, animations and rules.</li>
+    <li>A checkout's binds call <code>nyx ipc action …</code>; the loader prepends <code>~/Projects/nyx/bin</code> to Hyprland's PATH so they work after a live switch. The packaged tree uses <code>/usr/bin/nyx-shell</code> instead.</li>
+    <li><span class="trap">trap</span>Rebuild <code>quickshell-git</code> against Qt 6.12.1 before daily use: <code>qs --private-check-compat</code> warned at preparation time.</li>
+    <li>The lock stays <code>hyprlock</code> until nyx's own lock part is approved. Switch with <code>scripts/switch-shell.sh nyx</code>.</li>
+  </ul>
+</section>
+
 </section>
 
 <h2>Cross-cutting rules</h2>
 <ul class="notes">
   <li><strong>Hyprland loads <code>hyprland.conf</code> or <code>hyprland.lua</code>, never both.</strong> This machine is all-Lua; under a Lua config <code>hyprctl keyword</code> is rejected — use <code>hyprctl eval 'hl.…'</code>.</li>
-  <li><strong>Two shells bring their own Hyprland config</strong> (caelestia, ambxst — from their checkouts); the rest use configs in this repo that share the <code>common/</code> layer; omarchy and glyph are hybrid loaders.</li>
+  <li><strong>Three shells bring their own Hyprland config</strong> (caelestia, ambxst and nyx — from their checkouts); the rest use configs in this repo that share the <code>common/</code> layer; omarchy and glyph are hybrid loaders that layer the house preferences, while nyx's theme tokens own its look.</li>
   <li><strong>SUPER+SPACE is reserved everywhere</strong> for the us/ara keyboard-layout toggle; launchers live on a Super tap or SUPER+D per shell. <strong>SUPER+SHIFT+O is the way out</strong> — it opens the shell picker from any shell.</li>
   <li><strong>Per-shell Hyprland settings GUI:</strong> <code>scripts/edit-hypr.sh [shell]</code> retargets HyprMod at the shell's managed overlay, <code>dotfiles/hypr/shells/&lt;name&gt;/hyprmod.lua</code>.</li>
   <li><strong>Stale processes are the usual "new shell looks broken" cause</strong> — anything in <code>pgrep -a -f "qs -c|quickshell|ambxst|dms run|noctalia"</code> that isn't the active shell shouldn't be there.</li>

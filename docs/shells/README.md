@@ -1,6 +1,6 @@
 # Shells
 
-Eleven graphical shells live side by side on this machine. Any one can be made active
+Twelve graphical shells live side by side on this machine. Any one can be made active
 at runtime with `scripts/switch-shell.sh <name>` (no argument = fuzzel picker).
 The list itself is `dotfiles/hypr/shells/registry`; how it all fits together is in
 [../ARCHITECTURE.md](../ARCHITECTURE.md), which also holds the checklist for adding
@@ -19,6 +19,7 @@ a shell.
 | [xenon](xenon.md) | `qs -c xenon` | MannuVilasara/xenon-shell, no local fork. |
 | [glyph](glyph.md) | `qs -p ~/.config/quickshell/glyph` | Nebelung-cloud/glyph-rice, Nothing-OS rice. Checkout, never its `install.sh`. |
 | [ryoku](ryoku.md) | `ryoku-shell daemon` | Ryoku-dev/ryoku, the distro's Quickshell desktop. Checkout + local Go/Qt build; never its installer or `materialize`. |
+| [nyx](nyx.md) | `nyx-shell -d` / `~/Projects/nyx/bin/nyx -d` | The owner's own caelestia-derived shell. Checkout, optional `nyx-shell-git` package; loads its own Hyprland config. |
 
 [hyprmod.md](hyprmod.md) covers the per-shell Hyprland settings GUI;
 [atlas.html](atlas.html) is a one-page visual overview.
@@ -136,11 +137,12 @@ running upstream's installer is actively harmful:
 2. `~/.config/hypr/hyprland.lua` reads `active.conf` and `dofile()`s the matching
    per-shell Lua config, looked up in `dotfiles/hypr/shells/registry` (the same file
    `switch-shell.sh` reads).
-3. Two shells supply their own Hyprland config from their checkout
-   (`~/.local/share/caelestia`, `~/.local/share/ambxst`); the rest use
-   `dotfiles/hypr/shells/<name>/hyprland.lua` in this repo. omarchy and glyph are
-   hybrids: those files are *loaders* which run the checkout's own Lua config and
-   layer the house preferences on top, so they need no `overrides.lua`.
+3. Three shells supply their own Hyprland config from their checkout
+   (`~/.local/share/caelestia`, `~/.local/share/ambxst`, `~/Projects/nyx`); the
+   rest use `dotfiles/hypr/shells/<name>/hyprland.lua` in this repo. omarchy,
+   glyph and nyx are hybrids: those files are *loaders* which run the checkout's
+   own Lua config (nyx without the house layer, which its theme tokens own), so
+   they need no `overrides.lua`.
    Standalone configs share `dotfiles/hypr/common/` and require everything by
    fully-qualified name — see [../HYPRLAND-LUA.md](../HYPRLAND-LUA.md).
 

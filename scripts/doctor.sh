@@ -31,6 +31,7 @@ CHECKOUTS=(
     "$HOME/.local/share/glyph-rice|glyph"
     "$HOME/.local/share/ryoku-shell|ryoku"
     "$HOME/.local/share/cykler-caelestia/repo|cykler-caelestia"
+    "$HOME/Projects/nyx|nyx"
 )
 # ~/.config symlinks the shells' own launchers resolve through.
 SHELL_LINKS=(caelestia quickshell/caelestia quickshell/ii quickshell/end4-pC quickshell/xenon

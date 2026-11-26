@@ -69,6 +69,7 @@ LOOK_TABLE=(
     "xenon|card|JetBrainsMono Nerd Font|12|20"
     "glyph|dots|Space Grotesk|4|27"
     "ryoku|minimal|Space Grotesk|10|18"
+    "nyx|card|Sans Serif|12|28"
 )
 
 # ── Helpers ──────────────────────────────────────────────────────────────────

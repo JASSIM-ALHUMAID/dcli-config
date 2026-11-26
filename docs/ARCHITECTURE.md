@@ -1,6 +1,6 @@
 # Architecture
 
-Eleven shells share one Hyprland session. Each owns its UI process and its Hyprland
+Twelve shells share one Hyprland session. Each owns its UI process and its Hyprland
 config; this repo owns the entry point that picks between them, the scripts that
 install and switch them, and everything the shells have in common.
 
@@ -185,6 +185,11 @@ How each shell is supplied:
   store backends, QML modules, user-level helpers) into `~/.local`, with a private
   bin dir only the ryoku session puts on `PATH`; never the distro installer,
   `ryoku materialize` or the `ryoku` CLI.
+- **nyx** — the owner's own checkout at `~/Projects/nyx` (optional
+  `nyx-shell-git` package at `/usr/share/nyx`); its loader dofiles nyx's own
+  complete Hyprland config, first-run user layer included, and adds only the
+  switcher bind. No setup hook and no dcli dotfiles: the shell writes its own
+  `~/.config/nyx`.
 
 ## Adding a shell — checklist
 
