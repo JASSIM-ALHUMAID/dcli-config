@@ -102,6 +102,11 @@ done
 #    is patched. Run `omarchy-first-run --force` by hand if you ever want it.
 as_user touch "$STATE_DIR/done/first-run-user"
 
+# 5a) Theme stills, intros and loops live in three external repos, not in this
+#     checkout. Fetch them into the user-local packaged-themes prefix before
+#     seeding the theme so the first staging already includes them.
+bash "$(dirname "$(readlink -f "$0")")/update-omarchy-assets.sh" || exit 1
+
 # 6) Seed the theme, mirroring install/user/theme.sh. The shell needs
 #    ~/.local/state/omarchy/current/theme to exist: omarchy's Hyprland config
 #    require()s omarchy.current.theme.hyprland from there, and the bar reads its
@@ -147,6 +152,19 @@ if [ ! -f "$SCALE_STATE" ]; then
     as_user sh -c "echo '$live_scale' > '$SCALE_STATE'"
     echo ":: Seeded internal-monitor scale state: $live_scale"
 fi
+
+# 10) Video wallpaper engine. The login intro and wallpaper crossfade are
+#     driven by `owe`, a separate binary listed in omarchy's base packages but
+#     absent from a checkout-only setup — without it the shell still shows the
+#     still and every intro script fails soft. Build upstream into ~/.local:
+#     no sudo, no /etc/pacman.conf edit, and the installer enables the
+#     owed.service user unit itself. update-omarchy.sh rebuilds it thereafter.
+OWE_DIR="$REAL_HOME/.local/src/owe"
+clone_checkout "$OWE_DIR" "https://github.com/omacom/owe.git" main owe || exit 1
+as_user bash "$OWE_DIR/packaging/install.sh" || exit 1
+# Its installer enables owed.service for the whole session, which would draw
+# over other shells. switch-shell.sh starts/stops it with the omarchy shell.
+as_user systemctl --user disable owed.service || exit 1
 
 echo ":: omarchy ready — switch with switch-shell.sh omarchy"
 echo "   (no relogin needed: the Hyprland config resolves OMARCHY_PATH itself,"

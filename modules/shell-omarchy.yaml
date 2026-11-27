@@ -19,6 +19,17 @@ packages:
   - imv                   # default image viewer, themed via config/imv
   - dua-cli               # disk usage action in the omarchy menu
   - ddcutil               # brightness keys on external monitors via DDC/CI
+  # owe (video wallpaper engine) is built from source into ~/.local by
+  # setup-omarchy.sh, not installed as a package: the AUR copy is stale and
+  # omarchy's own pkg repo would need a root /etc/pacman.conf edit. Its deps:
+  - ffmpeg                # owe decode + GIF transcode
+  - wayland               # owe renderer (layer-shell, viewporter)
+  - libglvnd              # owe renderer (EGL/GL)
+  - libepoxy              # owe renderer (GL function loading)
+  - systemd-libs          # owed IPC / logind
+  - qt6-declarative       # owe lock-feed QML plugin
+  - meson                 # owe build
+  - pkgconf               # owe build
   - foot                  # screensaver terminal (via scripts/omarchy-shims; the
                           # session default stays wezterm)
   - xdg-terminal-exec     # how omarchy-launch-terminal resolves a terminal

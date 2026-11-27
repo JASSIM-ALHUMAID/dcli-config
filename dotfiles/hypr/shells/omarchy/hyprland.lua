@@ -130,6 +130,19 @@ require("default.hypr.omarchy")
 hl.env("PATH", home .. "/.config/dcli/scripts/omarchy-shims:"
     .. omarchy .. "/bin:" .. (os.getenv("PATH") or "/usr/local/bin:/usr/bin"))
 
+-- Where omarchy looks for packaged theme stills, intros and loops. Upstream
+-- defaults this to /usr/share/omarchy/themes, which only exists with install.sh
+-- and its OPR packages; update-omarchy-assets.sh maintains this user-local copy.
+hl.env("OMARCHY_PACKAGED_THEMES_PATH", home .. "/.local/share/omarchy-themes")
+
+-- owed.service is deliberately not enabled session-wide: its renderer would
+-- cover whichever shell is active. hyprland.start fires only at compositor
+-- start, so a cold boot into omarchy starts it here; switches are handled by
+-- launch_omarchy/quit_omarchy in switch-shell.sh (a reload does not re-fire).
+hl.on("hyprland.start", function()
+    hl.exec_cmd("systemctl --user start owed.service")
+end)
+
 -- ---------------------------------------------------------------------------
 -- House layer — modular sub-modules
 -- ---------------------------------------------------------------------------

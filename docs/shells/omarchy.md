@@ -259,6 +259,63 @@ here), and its other repo-only packages (`aether`, `omacut`, `omawrite`,
 rather than the shell. If one of those turns out to be load-bearing for the bar,
 record it here before adding it to the module.
 
+## Video wallpapers (`owe`)
+
+The login intro and the wallpaper crossfade are **not** in the shell's QML alone:
+the shell calls `owe`, a separate wallpaper engine that omarchy lists in
+`install/omarchy-base.packages`. A checkout-only setup has no `owe`, so the
+intro scripts resolve the clip (a matching `backgrounds/intros/<stem>.mp4`) and
+then fail soft — you get the still, no intro and no transition.
+
+`setup-omarchy.sh` therefore clones [omacom/owe](https://github.com/omacom/owe)
+into `~/.local/src/owe` and runs `packaging/install.sh`. That installer builds
+and tests upstream (meson + Qt suites), installs `owe`, `owed` and `owe-render`
+into `~/.local/bin` and writes the `owed.service` user unit into
+`~/.config/systemd/user/`. No sudo and no `/etc/pacman.conf` change: the AUR
+copy (0.2.10) is stale, and omarchy's own pkg repo is not added here. The
+optional root-owned theme-set hook is skipped; the daemon watches the background
+symlink directly. Its runtime/build deps are in the module's `packages:`.
+
+**Its lifecycle belongs to the shell, not the session.** The installer enables
+`owed.service` in `graphical-session.target`, which makes its renderer cover
+whatever shell is active — with caelestia running, `owe-background` sits over
+`caelestia-background`. Both the setup hook and `update-omarchy.sh` therefore
+disable that autostart again. `switch-shell.sh` starts it in `launch_omarchy`
+and stops it in `quit_omarchy`; a cold boot into omarchy starts it from a
+`hyprland.start` handler in `shells/omarchy/hyprland.lua` (that event does not
+re-fire on `hyprctl reload`, so it cannot fight the switcher).
+
+`scripts/update-omarchy.sh` re-runs the same installer after pulling the shell,
+even when the shell itself did not move, so owe follows its own release cadence.
+The QML lock-feed plugin lands in `~/.local/lib/qt6/qml`; a theme must add that
+path to `QML_IMPORT_PATH` before importing `Owe.LockFeed`.
+
+## Theme assets (stills, intros, loops)
+
+The media itself is also external: `omarchy-themes-backgrounds`,
+`omarchy-themes-intros` and `omarchy-themes-loops` are three separate repos with
+their own date-tagged releases. Upstream installs them into
+`/usr/share/omarchy/themes/<theme>/backgrounds/`, which this checkout-only setup
+does not have. `scripts/update-omarchy-assets.sh` clones the three repos into
+`~/.local/src/` and syncs them into `~/.local/share/omarchy-themes/<theme>/backgrounds/`
+(with `intros/` and `loops/` subdirs), then copies the media into the staged
+theme under `~/.local/state/omarchy/current/theme/` so newly arrived files show
+up immediately. A full `omarchy-theme-refresh` would also retint every app and
+fails here on upstream's missing browser-policy helper, so only staging is done.
+It is called
+by both `setup-omarchy.sh` and `update-omarchy.sh`; run it with `--status` to
+see each repo's HEAD without changing anything.
+
+`OMARCHY_PACKAGED_THEMES_PATH` points omarchy at that prefix — set once in
+`shells/omarchy/hyprland.lua` via `hl.env` and again in `switch-shell.sh`'s
+launch env, since `omarchy-theme-set` and `omarchy-theme-bg-boot-intro` both
+read it when staging a theme. Without it those scripts fall back to
+`/usr/share/omarchy/themes` and silently see no assets.
+
+Coverage upstream: 23 themes, 98 stills, 26 intros (23 themes) and 8 loops
+(8 themes / 8 stills). A loop replaces its same-named still only while
+animations are on and the machine is on AC power.
+
 ## Health check
 
 On Hyprland 0.57 `--verify-config` for omarchy **segfaults on exit (status
@@ -291,6 +348,16 @@ command -v omarchy-menu
 # theme seeded
 cat ~/.local/state/omarchy/current/theme.name
 readlink ~/.local/state/omarchy/current/background
+
+# video wallpaper engine: disabled session-wide, active only while omarchy runs
+owe --version
+systemctl --user is-enabled owed.service   # "disabled" (not in graphical-session.target)
+systemctl --user is-active owed.service    # active in omarchy, inactive elsewhere
+owe status | jq -r '"\(.source_kind) \(.source_path) intro=\(.intro)"'
+
+# external theme assets: each repo's HEAD, and the staged loops/intros
+scripts/update-omarchy-assets.sh --status
+find ~/.local/state/omarchy/current/theme/backgrounds -mindepth 2 -type f | sort
 
 # the shell loads at all, without touching the session's active shell
 timeout 10 env OMARCHY_PATH=~/.local/share/omarchy \

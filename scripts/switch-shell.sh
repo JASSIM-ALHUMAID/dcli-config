@@ -266,6 +266,9 @@ quit_cykler() { quit_caelestia; }
 quit_dms() { command -v dms >/dev/null 2>&1 && dms kill 2>/dev/null; }
 quit_end4() { command -v qs >/dev/null 2>&1 && qs -c ii kill 2>/dev/null; }
 quit_end4pc() { command -v qs >/dev/null 2>&1 && qs -c end4-pC kill 2>/dev/null; }
+# owe's unit is disabled session-wide; it belongs to omarchy. Leaving the shell
+# stops its renderer so it cannot draw over the next shell's wallpaper.
+quit_omarchy() { systemctl --user stop owed.service 2>/dev/null; return 0; }
 # Only ask ambxst to quit if it's actually running: its CLI trusts a
 # cached PID in /tmp/ambxst.pid, and a stale entry there makes it kill
 # whatever unrelated process now owns that recycled PID.
@@ -374,7 +377,11 @@ launch_omarchy() {
   # scripts/omarchy-shims comes FIRST so house shims shadow same-named
   # upstream scripts for everything the shell spawns (currently just
   # omarchy-launch-screensaver — see the shim for why).
+  # Start the wallpaper engine here, not from a session-wide unit: it must not
+  # render over another shell's background after a switch away from omarchy.
+  systemctl --user start owed.service || echo "!! owed.service failed to start" >&2
   OMARCHY_PATH="$HOME/.local/share/omarchy" \
+    OMARCHY_PACKAGED_THEMES_PATH="$HOME/.local/share/omarchy-themes" \
     PATH="$SCRIPT_DIR/omarchy-shims:$HOME/.local/share/omarchy/bin:$PATH" \
     QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 \
     quickshell -n -p "$HOME/.local/share/omarchy/shell" &
