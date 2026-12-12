@@ -279,7 +279,7 @@ busctl --user call org.freedesktop.DBus /org/freedesktop/DBus \
 ## Keeping the checkouts current
 
 ```bash
-scripts/update-shells.sh --status     # branch, dirty count, ahead/behind of @{u} (after a fetch)
+scripts/update-shells.sh --status     # blocking tracked changes, untracked files, ahead/behind (after a fetch)
 scripts/update-shells.sh [name|all]   # run each shell's updater
 ```
 
@@ -294,10 +294,15 @@ scripts/update-shells.sh [name|all]   # run each shell's updater
 | glyph | `scripts/update-glyph.sh` |
 | ryoku | `scripts/update-ryoku.sh` (re-runs the build after the pull) |
 
-`update-shells.sh` refuses to run an updater on a checkout with local changes. The
-updaters only work where a plain fast-forward is possible. **caelestia has no update
-script on purpose**: it carries local commits, and a rebase once reverted the plugin
-target name and broke the shell. It needs a real rebase plus a rebuild-and-verify.
+`update-shells.sh` refuses to run an updater on a checkout with tracked local
+changes it would not restore itself. Untracked files do not block — a fast-forward
+never deletes them, and a pull that would overwrite one fails loudly instead. A
+shell whose patch step rewrites a tracked file lists that path as updater-owned in
+its `CHECKOUT_RECORDS` entry (glyph's `Rules.qml`); the updater restores it before
+every pull. The updaters only work where a plain fast-forward is possible.
+**caelestia has no update script on purpose**: it carries local commits, and a
+rebase once reverted the plugin target name and broke the shell. It needs a real
+rebase plus a rebuild-and-verify.
 
 `dms` and `noctalia` are packages and track their repos via `dcli update`.
 

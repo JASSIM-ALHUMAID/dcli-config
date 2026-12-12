@@ -221,10 +221,12 @@ sufficient. Work through all of these:
    `shells/<name>/overrides.lua` instead. Keep the common bind that returns to the
    switcher (`SUPER + SHIFT + O`). Add an entry to `scripts/edit-hypr.sh` only via the
    registry (it reads it).
-7. **`update-shells.sh`:** a `CHECKOUT_RECORDS` entry (`name|dir|updater`; `-` means
-   report only) and an `update-<name>.sh` if the shell is a checkout that can be
-   fast-forwarded. Add the checkout to `CHECKOUTS` (and any `~/.config/quickshell/*`
-   link to `SHELL_LINKS`) in `doctor.sh`.
+7. **`update-shells.sh`:** a `CHECKOUT_RECORDS` entry (`name|dir|updater|owned`;
+   `-` means report only; the optional `owned` field lists tracked paths the
+   shell's own patch step rewrites and its updater restores before pulling) and an
+   `update-<name>.sh` if the shell is a checkout that can be fast-forwarded. Add
+   the checkout to `CHECKOUTS` (and any `~/.config/quickshell/*` link to
+   `SHELL_LINKS`) in `doctor.sh`.
 8. **Host:** add the module to `enabled_modules` in `hosts/all-shells.yaml`.
 9. **Audit the shell's writes** outside its own namespace (see
    [shells/README.md](shells/README.md), "Rules when adding a shell") and extend

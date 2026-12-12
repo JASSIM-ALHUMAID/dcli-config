@@ -63,6 +63,17 @@ Your own binds belong in the checkout's `config/hypr/user.lua`: upstream loads i
 last and gitignores it, so `git pull` never touches it. The loader itself only
 adds the `SUPER + SHIFT + O` switcher — glyph does not bind that combination.
 
+## The keyboard-options patch
+
+glyph's Quickshell settings (`config/quickshell/glyph/settings/Rules.qml`,
+`input()`) rewrite Hyprland's `kb_options` at every shell start with only its own
+layout-switch pick, which lands after the Lua config and silently drops the house
+`ctrl:nocaps` and Super+Space toggle. `patch-glyph.sh` prefixes the house options
+to that line; `setup-glyph.sh` and `update-glyph.sh` run it, the latter after
+restoring the file. The edit keeps the checkout dirty by design, so
+`update-shells.sh` lists `Rules.qml` as updater-owned and its gate ignores it —
+`--status` reports the checkout as `dirty:0` while the patch is in place.
+
 ## Keybinds
 
 Upstream's, with no house remapping (see its README for the full table):

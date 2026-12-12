@@ -8,6 +8,8 @@
 #   lib   — fixture test of shell-common.sh:current_shell() against a temp
 #           active.conf (bare name, legacy "source =" line, comments-only,
 #           missing file)
+#   checkouts — hook-common.sh:local_changes: tracked changes block an update,
+#           untracked files and updater-owned patch targets do not (temp repo)
 #   registry — dotfiles/hypr/shells/registry parses to the 12 shells in picker
 #           order; config-path lookup; an unusable registry fails loudly
 #   lifecycle — every registry name has a MATCH_SPECS entry and a launch_<name>
@@ -300,6 +302,55 @@ if SHELL_REGISTRY="$fixture_registry" bash -c '. "'"$REPO_DIR"'/scripts/lib/shel
     bad "registry: malformed record was accepted"
 else
     ok "registry: malformed record rejected"
+fi
+
+# ── checkouts: update-shells' dirty gate (hook-common.sh local_changes) ──────
+# The gate blocks tracked changes an updater would not restore — not untracked
+# files (a fast-forward never deletes them) and not the shell's own patch
+# targets (its updater restores those before pulling). Fixture repo.
+gate_repo="$fixture_home/gate-repo"
+mkdir -p "$gate_repo/config"
+printf 'upstream\n' >"$gate_repo/config/Rules.qml"
+printf 'upstream\n' >"$gate_repo/other.conf"
+git -C "$gate_repo" init -q 2>/dev/null
+git -C "$gate_repo" -c user.email=smoke@dcli -c user.name=smoke add -A
+git -C "$gate_repo" -c user.email=smoke@dcli -c user.name=smoke commit -qm init
+gate_run() {
+    bash -c '. "$1/scripts/lib/hook-common.sh" && shift && local_changes "$@"' \
+        _ "$REPO_DIR" "$gate_repo" "$@"
+}
+
+if [ -z "$(gate_run)" ]; then
+    ok "checkouts: a clean checkout has no blocking changes"
+else
+    bad "checkouts: clean fixture reported changes: $(gate_run)"
+fi
+
+printf 'new\n' >"$gate_repo/overview.png"
+if [ -z "$(gate_run)" ]; then
+    ok "checkouts: untracked files do not block an update"
+else
+    bad "checkouts: untracked file blocked an update"
+fi
+
+printf 'local\n' >>"$gate_repo/config/Rules.qml"
+if [ -z "$(gate_run config/Rules.qml)" ]; then
+    ok "checkouts: an updater-owned patch target does not block"
+else
+    bad "checkouts: updater-owned patch target blocked an update"
+fi
+
+if grep -q 'config/Rules.qml' <<<"$(gate_run)"; then
+    ok "checkouts: the same tracked edit blocks when the updater does not own it"
+else
+    bad "checkouts: unowned tracked edit was not reported"
+fi
+
+printf 'local\n' >>"$gate_repo/other.conf"
+if grep -q 'other.conf' <<<"$(gate_run config/Rules.qml)"; then
+    ok "checkouts: an unowned tracked change blocks even with owned paths given"
+else
+    bad "checkouts: unowned tracked change was missed"
 fi
 
 # ── lifecycle: switch-shell.sh table covers every registry name ──────────────

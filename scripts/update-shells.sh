@@ -6,9 +6,9 @@
 #
 # Shells with their own update-*.sh are updated by delegating to it. The
 # caelestia and ambxst forks are development checkouts — they are only ever
-# reported on, never pulled. Reporting means branch, dirty-file count and
-# ahead/behind of @{u} after a `git fetch`. dms and noctalia are packages, not
-# checkouts, so they are not listed. Exits non-zero if any update failed.
+# reported on, never pulled. Reporting means branch, blocking tracked changes,
+# untracked files and ahead/behind of @{u} after a `git fetch`. dms and
+# noctalia are packages, so they are not listed. Exits non-zero on failure.
 set -euo pipefail
 
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
@@ -16,7 +16,10 @@ SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 . "$SCRIPT_DIR/lib/hook-common.sh" || exit 1
 
 # ── Registry ─────────────────────────────────────────────────────────────────
-# name|checkout|updater. An updater of "-" means report only.
+# name|checkout|updater|owned. An updater of "-" means report only. "owned" is an
+# optional space-separated list of tracked paths its updater rewrites itself and
+# restores before every pull — dirt there is not local work (lib/hook-common.sh
+# local_changes).
 CHECKOUT_RECORDS=(
     "caelestia|${CAELESTIA_DEV:-$REAL_HOME/Projects/shell/real}|-"
     "ambxst|$REAL_HOME/.local/src/ambxst|-"
@@ -24,22 +27,24 @@ CHECKOUT_RECORDS=(
     "end4pc|$REAL_HOME/.local/share/end4-pC|update-end4pc.sh"
     "omarchy|$REAL_HOME/.local/share/omarchy|update-omarchy.sh"
     "xenon|$REAL_HOME/.local/share/xenon-shell|update-xenon.sh"
-    "glyph|$REAL_HOME/.local/share/glyph-rice|update-glyph.sh"
+    "glyph|$REAL_HOME/.local/share/glyph-rice|update-glyph.sh|config/quickshell/glyph/settings/Rules.qml"
     "ryoku|$REAL_HOME/.local/share/ryoku-shell|update-ryoku.sh"
     "cykler|$REAL_HOME/.local/share/cykler-caelestia/repo|update-cykler.sh"
     # nyx is the owner's own project checkout, not a fork that dcli pulls.
     "nyx|$REAL_HOME/Projects/nyx|-"
 )
-# No exemption for end4pc: its fork (my-end4pc) now carries patch-end4pc.sh's
+# end4pc gets no owned paths: its fork (my-end4pc) now carries patch-end4pc.sh's
 # rewrites as commits, so a dirty tree there is real work — and update-end4pc.sh
 # runs `git checkout -- .`, which would silently discard it.
 FETCH_TIMEOUT_SEC=30
 
 # ── Status ───────────────────────────────────────────────────────────────────
 # Prints one line for the checkout and returns 0; a failed fetch only marks the
-# ahead/behind numbers as stale.
+# ahead/behind numbers as stale. "dirty" is the blocking count from
+# local_changes (tracked, updater-owned paths excluded), so a checkout that
+# update_one would accept never reads as dirty.
 report_status() {
-    local name="$1" dir="$2" branch dirty counts ahead behind stale=""
+    local name="$1" dir="$2" owned="${3:-}" branch dirty untracked counts ahead behind stale=""
     if ! as_user git -C "$dir" rev-parse --git-dir >/dev/null 2>&1; then
         printf '%-10s not installed (%s)\n' "$name" "$dir"
         return 0
@@ -47,24 +52,24 @@ report_status() {
     as_user env GIT_TERMINAL_PROMPT=0 timeout "$FETCH_TIMEOUT_SEC" \
         git -C "$dir" fetch --quiet >/dev/null 2>&1 || stale=" (fetch failed, may be stale)"
     branch=$(as_user git -C "$dir" rev-parse --abbrev-ref HEAD)
-    dirty=$(as_user git -C "$dir" status --porcelain | wc -l)
+    local -a owned_paths=()
+    read -r -a owned_paths <<<"$owned"
+    dirty=$(local_changes "$dir" "${owned_paths[@]}" | wc -l)
+    untracked=$(as_user git -C "$dir" status --porcelain | awk '/^\?\?/{n++} END{print n+0}')
     if counts=$(as_user git -C "$dir" rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null); then
         read -r ahead behind <<<"$counts"
-        printf '%-10s %s  dirty:%s  ahead:%s  behind:%s%s\n' \
-            "$name" "$branch" "$dirty" "$ahead" "$behind" "$stale"
+        printf '%-10s %s  dirty:%s  untracked:%s  ahead:%s  behind:%s%s\n' \
+            "$name" "$branch" "$dirty" "$untracked" "$ahead" "$behind" "$stale"
     else
-        printf '%-10s %s  dirty:%s  (no upstream)%s\n' "$name" "$branch" "$dirty" "$stale"
+        printf '%-10s %s  dirty:%s  untracked:%s  (no upstream)%s\n' \
+            "$name" "$branch" "$dirty" "$untracked" "$stale"
     fi
-}
-
-is_dirty() {
-    [ -n "$(as_user git -C "$1" status --porcelain)" ]
 }
 
 # ── Update ───────────────────────────────────────────────────────────────────
 # Returns 0 if the checkout is now as current as its updater can make it.
 update_one() {
-    local name="$1" dir="$2" updater="$3"
+    local name="$1" dir="$2" updater="$3" owned="${4:-}" changes
     if [ "$updater" = "-" ]; then
         echo ":: $name: development fork — reporting only, never pulled"
         return 0
@@ -73,8 +78,15 @@ update_one() {
         echo ":: $name: not installed — run setup-${updater#update-}"
         return 0
     fi
-    if is_dirty "$dir"; then
-        echo "!! $name: working tree has local changes — refusing to pull" >&2
+    local -a owned_paths=()
+    read -r -a owned_paths <<<"$owned"
+    changes=$(local_changes "$dir" "${owned_paths[@]}") || {
+        echo "!! $name: cannot read git status — refusing to pull" >&2
+        return 1
+    }
+    if [ -n "$changes" ]; then
+        echo "!! $name: tracked local changes the updater will not restore — refusing to pull" >&2
+        printf '%s\n' "$changes" | sed 's/^/     /' >&2
         return 1
     fi
     echo ":: $name: running $updater"
@@ -115,12 +127,12 @@ fi
 
 failures=0
 for record in "${CHECKOUT_RECORDS[@]}"; do
-    IFS='|' read -r name dir updater <<<"$record"
+    IFS='|' read -r name dir updater owned <<<"$record"
     if [ "$target" != all ] && [ "$target" != "$name" ]; then continue; fi
     if ! $status_only; then
-        update_one "$name" "$dir" "$updater" || failures=$((failures + 1))
+        update_one "$name" "$dir" "$updater" "$owned" || failures=$((failures + 1))
     fi
-    report_status "$name" "$dir"
+    report_status "$name" "$dir" "$owned"
 done
 
 if [ "$failures" -gt 0 ]; then

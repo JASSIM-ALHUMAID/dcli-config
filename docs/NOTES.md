@@ -177,9 +177,9 @@ Several repos are in play. Changes to a shell itself belong in its checkout, not
 | wezterm | `~/.config/wezterm` | `JASSIM-ALHUMAID/wezterm` | — (a secondary `plusdrag11` remote is added by `setup-wezterm.sh`) |
 
 `scripts/update-shells.sh [--status]` reports or fast-forwards all of them. It
-reports caelestia and ambxst only (development forks, never pulled) and refuses to
-run an updater on a dirty tree. `scripts/doctor.sh` lists each checkout's branch
-and dirty count.
+reports caelestia and ambxst only (development forks, never pulled) and refuses
+tracked local changes an updater would not restore itself (untracked files do not
+block). `scripts/doctor.sh` lists each checkout's branch and dirty count.
 
 - `~/.config/caelestia` is a symlink **into the caelestia fork**, so its runtime
   config is version-controlled there, not here. Do not let a dotfiles sync replace

@@ -84,6 +84,22 @@ fast_forward_pull() {
     as_user git -C "$1" pull --ff-only
 }
 
+# local_changes <dir> [owned path...]
+# Prints the tracked modifications that make a checkout unsafe to update — the
+# ones an updater would not restore itself. Untracked files are omitted: a
+# fast-forward never deletes them, and a pull that would overwrite one fails
+# loudly instead of losing it. "Owned" paths belong to the shell's patch step
+# (patch-*.sh) and are restored by its updater before every pull, so dirt there
+# is by design, not local work.
+local_changes() {
+    local dir="$1"
+    shift
+    local -a excludes=()
+    local path
+    for path in "$@"; do excludes+=(":(exclude)$path"); done
+    as_user git -C "$dir" status --porcelain --untracked-files=no -- . "${excludes[@]}"
+}
+
 # Update scripts bail out early when their checkout was never set up.
 require_checkout() {
     local dir="$1" label="$2" setup_script="$3"
