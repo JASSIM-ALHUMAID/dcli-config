@@ -38,8 +38,14 @@
 # theme that is already set.
 set -euo pipefail
 
+SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 # shellcheck source=lib/hook-common.sh disable=SC1091
-. "$(dirname "$(readlink -f "$0")")/lib/hook-common.sh" || exit 1
+. "$SCRIPT_DIR/lib/hook-common.sh" || exit 1
+# shell-common derives every path from HOME, and dcli hooks may run as root.
+HOME="$REAL_HOME"
+export HOME
+# shellcheck source=lib/shell-common.sh disable=SC1091
+. "$SCRIPT_DIR/lib/shell-common.sh" || exit 1
 
 REPO_URL="https://github.com/basecamp/omarchy.git"
 REPO_BRANCH="quattro"
@@ -162,9 +168,14 @@ fi
 OWE_DIR="$REAL_HOME/.local/src/owe"
 clone_checkout "$OWE_DIR" "https://github.com/omacom/owe.git" main owe || exit 1
 as_user bash "$OWE_DIR/packaging/install.sh" || exit 1
-# Its installer enables owed.service for the whole session, which would draw
-# over other shells. switch-shell.sh starts/stops it with the omarchy shell.
+# Its installer enables AND starts owed.service for the whole session, which
+# would draw over other shells. switch-shell.sh starts/stops it with the omarchy
+# shell; disable alone drops the autostart link but leaves the daemon painting,
+# so stop the installer's copy too unless omarchy is the live shell.
 as_user systemctl --user disable owed.service || exit 1
+if [ "$(current_shell)" != omarchy ]; then
+    as_user systemctl --user stop owed.service || exit 1
+fi
 
 echo ":: omarchy ready — switch with switch-shell.sh omarchy"
 echo "   (no relogin needed: the Hyprland config resolves OMARCHY_PATH itself,"

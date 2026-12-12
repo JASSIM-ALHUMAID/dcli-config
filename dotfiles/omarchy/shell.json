@@ -8,7 +8,7 @@
           "id": "omarchy.indicators"
         },
         {
-          "format": "dddd HH:mm",
+          "format": "dddd h:mm AP",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
@@ -60,6 +60,9 @@
       "tray": []
     },
     "position": "bottom"
+  },
+  "dock": {
+    "position": "right"
   },
   "idle": {
     "lock": 500,

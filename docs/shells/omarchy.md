@@ -280,7 +280,8 @@ symlink directly. Its runtime/build deps are in the module's `packages:`.
 `owed.service` in `graphical-session.target`, which makes its renderer cover
 whatever shell is active — with caelestia running, `owe-background` sits over
 `caelestia-background`. Both the setup hook and `update-omarchy.sh` therefore
-disable that autostart again. `switch-shell.sh` starts it in `launch_omarchy`
+disable that autostart again and stop the copy the installer just started,
+unless omarchy is the live shell. `switch-shell.sh` starts it in `launch_omarchy`
 and stops it in `quit_omarchy`; a cold boot into omarchy starts it from a
 `hyprland.start` handler in `shells/omarchy/hyprland.lua` (that event does not
 re-fire on `hyprctl reload`, so it cannot fight the switcher).

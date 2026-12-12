@@ -14,6 +14,11 @@ set -euo pipefail
 SCRIPT_DIR=$(dirname "$(readlink -f "$0")")
 # shellcheck source=lib/hook-common.sh disable=SC1091
 . "$SCRIPT_DIR/lib/hook-common.sh" || exit 1
+# shell-common derives every path from HOME, and dcli hooks may run as root.
+HOME="$REAL_HOME"
+export HOME
+# shellcheck source=lib/shell-common.sh disable=SC1091
+. "$SCRIPT_DIR/lib/shell-common.sh" || exit 1
 
 REPO_DIR="$REAL_HOME/.local/share/omarchy"
 OWE_DIR="$REAL_HOME/.local/src/owe"
@@ -29,7 +34,13 @@ update_owe() {
     fast_forward_pull "$OWE_DIR"
     as_user bash "$OWE_DIR/packaging/install.sh"
     # Undo the installer's session-wide enable: the shell owns this service.
-    as_user systemctl --user disable owed.service
+    # disable only drops the autostart link; the installer also (re)starts the
+    # daemon, and left running it paints over whichever shell is live. Stop it
+    # too, unless omarchy is the live shell (then the renderer IS the wallpaper).
+    as_user systemctl --user disable owed.service || return 1
+    if [ "$(current_shell)" != omarchy ]; then
+        as_user systemctl --user stop owed.service || return 1
+    fi
 }
 
 if [ -n "$(as_user git -C "$REPO_DIR" status --porcelain)" ]; then
