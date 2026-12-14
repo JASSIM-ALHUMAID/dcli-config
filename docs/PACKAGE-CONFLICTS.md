@@ -95,6 +95,12 @@ start through `switch-shell.sh` (see each shell page's health check). If caelest
 and the rest load, keep stock and clean up the pins. If anything fails, go back:
 `scripts/switch-quickshell.sh git`. Record the outcome here.
 
+**Outcome so far (2026-12-14):** switched to stock `quickshell` 0.3.2 with the
+caelestia module enabled; cykler (which runs caelestia's config) loads and runs
+normally. The other configs (`ii`, `end4-pC`, `xenon`, `ambxst`, `omarchy`, `dms`)
+still need trying one at a time before the `aur/` pins, the `noctalia-qs` guard
+and the self-heal can be cleaned up.
+
 ### Why the setup hooks never install a packaged fork
 
 `setup-end4.sh` and `setup-end4pc.sh` do not install

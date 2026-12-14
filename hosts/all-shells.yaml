@@ -27,7 +27,7 @@ enabled_modules:
 - media
 - dev-tools
 - system-utils
-- shells-quickshell-git
+- shells-quickshell
 packages: []
 exclude: []
 additional_packages: []
