@@ -32,14 +32,14 @@ update_owe() {
     [ -d "$OWE_DIR/.git" ] || return 0
     echo ":: Updating owe (video wallpaper engine)"
     fast_forward_pull "$OWE_DIR"
-    as_user bash "$OWE_DIR/packaging/install.sh"
+    as_user_session bash "$OWE_DIR/packaging/install.sh"
     # Undo the installer's session-wide enable: the shell owns this service.
     # disable only drops the autostart link; the installer also (re)starts the
     # daemon, and left running it paints over whichever shell is live. Stop it
     # too, unless omarchy is the live shell (then the renderer IS the wallpaper).
-    as_user systemctl --user disable owed.service || return 1
+    as_user_session systemctl --user disable owed.service || return 1
     if [ "$(current_shell)" != omarchy ]; then
-        as_user systemctl --user stop owed.service || return 1
+        as_user_session systemctl --user stop owed.service || return 1
     fi
 }
 

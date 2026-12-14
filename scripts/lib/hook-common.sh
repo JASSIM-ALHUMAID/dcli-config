@@ -20,6 +20,17 @@ as_user() {
     fi
 }
 
+# dcli runs hooks through sudo, whose env_reset drops XDG_RUNTIME_DIR and
+# DBUS_SESSION_BUS_ADDRESS. Anything that talks to the user's systemd (systemctl
+# --user) or DBus then fails with "Failed to connect to user scope bus". Rebuild
+# both variables for the real user's runtime dir and run the command as them.
+as_user_session() {
+    local runtime_dir
+    runtime_dir="/run/user/$(id -u "$REAL_USER")"
+    as_user env XDG_RUNTIME_DIR="$runtime_dir" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=$runtime_dir/bus" "$@"
+}
+
 # ── Checkouts ────────────────────────────────────────────────────────────────
 # Set by clone_checkout: 1 if it cloned just now, 0 if the checkout was already
 # there. Callers use it to run post-clone-only steps (adding the upstream remote).

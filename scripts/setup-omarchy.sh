@@ -167,14 +167,16 @@ fi
 #     owed.service user unit itself. update-omarchy.sh rebuilds it thereafter.
 OWE_DIR="$REAL_HOME/.local/src/owe"
 clone_checkout "$OWE_DIR" "https://github.com/omacom/owe.git" main owe || exit 1
-as_user bash "$OWE_DIR/packaging/install.sh" || exit 1
+# as_user_session, not as_user: the installer calls systemctl --user, and a hook
+# has no session bus of its own (see the helper's comment in hook-common.sh).
+as_user_session bash "$OWE_DIR/packaging/install.sh" || exit 1
 # Its installer enables AND starts owed.service for the whole session, which
 # would draw over other shells. switch-shell.sh starts/stops it with the omarchy
 # shell; disable alone drops the autostart link but leaves the daemon painting,
 # so stop the installer's copy too unless omarchy is the live shell.
-as_user systemctl --user disable owed.service || exit 1
+as_user_session systemctl --user disable owed.service || exit 1
 if [ "$(current_shell)" != omarchy ]; then
-    as_user systemctl --user stop owed.service || exit 1
+    as_user_session systemctl --user stop owed.service || exit 1
 fi
 
 echo ":: omarchy ready — switch with switch-shell.sh omarchy"

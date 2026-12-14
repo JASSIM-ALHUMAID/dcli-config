@@ -51,7 +51,11 @@ to re-run — after the 2026-10-30 refactor, one sync re-ran nearly all of them.
 `scripts/lib/hook-common.sh` (`REAL_USER`/`REAL_HOME`/`as_user`, from
 `$SUDO_USER`); never use bare `$HOME` in a hook. `link-dotfiles.sh` did, and on
 2026-10-30 it looked for `/root/.config/dcli`, skipped every target and failed the
-sync with `Error: sudo command failed`.
+sync with `Error: sudo command failed`. For anything on the user's systemd or
+DBus (`systemctl --user`), use `as_user_session`: `as_user` switches the user
+but sudo's `env_reset` still drops `XDG_RUNTIME_DIR`/`DBUS_SESSION_BUS_ADDRESS`,
+and the client dies with `Failed to connect to user scope bus via local
+transport` (2026-12-14: the owe installer in `setup-omarchy.sh`).
 
 **Packages are installed in one global phase, before any hook runs.** `dcli sync`
 aggregates every enabled module's packages into a single list (`Loaded N
