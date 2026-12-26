@@ -1,0 +1,59 @@
+description: Serpantinum (ilyamiro/serpantinum) - alternate shell (checkout, launched by serpantinumd)
+
+# Runtime dependencies from upstream's AUR PKGBUILD
+# (packaging/aur/serpantinum, depends=), re-checked every sync.
+#
+# Do NOT declare quickshell/quickshell-git here: the provider has exactly one
+# owner, modules/shells-quickshell{,-git}.yaml, and a second module claiming it
+# is the conflict trap in docs/PACKAGE-CONFLICTS.md. serpantinum is a plain
+# Quickshell desktop and runs on whichever provider is enabled.
+#
+# hyprland is the compositor, not a shell dependency (dcli drives it).
+# kitty is the launcher's default terminal (Settings -> Launcher -> Terminal
+# command); the rest is what the QML and scripts exec.
+packages:
+  - zbar
+  - tesseract
+  - tesseract-data-eng
+  - wl-clipboard
+  - qt6-multimedia
+  - jq
+  - ddcutil
+  - bluez
+  - networkmanager
+  - matugen
+  - pipewire
+  - wireplumber
+  - pipewire-pulse
+  - pipewire-alsa
+  - libpulse
+  - python
+  - imagemagick
+  - file
+  - ffmpeg
+  - fastfetch
+  - grim
+  - playerctl
+  - satty
+  - xdg-desktop-portal-gtk
+  - power-profiles-daemon
+  - qt6-wayland
+  - qt6ct
+  - adwaita-icon-theme
+  - gpu-screen-recorder
+  - wf-recorder
+  - adw-gtk-theme
+  - ttf-iosevka-nerd
+  - curl
+  - pciutils
+  - kitty
+post_install_hook: scripts/setup-serpantinum.sh
+hook_behavior: once
+
+# ~/.config/serpantinum is NOT tracked: the shell rewrites settings.json at
+# runtime and the hook only seeds it when missing, so a dotfiles sync must not
+# replace the user's live settings.
+#
+# Launched per-session via ~/.config/hypr/shells/serpantinum/hyprland.lua, which
+# runs `serpantinumd start` from the checkout. Switch with
+# scripts/switch-shell.sh serpantinum.

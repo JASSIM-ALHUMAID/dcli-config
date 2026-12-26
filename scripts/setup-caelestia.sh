@@ -27,8 +27,8 @@ REPO_DIR="${CAELESTIA_DEV:-$REAL_HOME/Projects/shell/real}"
 QS_CONF="$REAL_HOME/.config/quickshell/caelestia"
 CAEL_CONF="$REAL_HOME/.config/caelestia"
 
-# ── caelestia / cykler variant swap ─────────────────────────────────────────
-# cykler shares this shell's Quickshell config name, so the two links are
+# ── caelestia / novae variant swap ─────────────────────────────────────────
+# novae shares this shell's Quickshell config name, so the two links are
 # swapped (lib/shell-common.sh:activate_shell_variant). Hooks may run as root and
 # the links belong to the user, so the swap runs under as_user with the real
 # user's HOME.
@@ -58,9 +58,9 @@ ensure_starship() {
     fi
 }
 
-# If the QML link points at the other caelestia variant (cykler), swap back
+# If the QML link points at the other caelestia variant (novae), swap back
 # BEFORE the checks below read $QS_CONF and before the installer writes through
-# it — otherwise the fork's QML lands in cykler's prefix. A real directory needs
+# it — otherwise the fork's QML lands in novae's prefix. A real directory needs
 # nothing here: the installer writes into it and the post-install call parks it.
 if [ -L "$QS_CONF" ] && [ "$(readlink -f "$QS_CONF")" != "$(readlink -f "$CAELESTIA_FORK_QML")" ]; then
     echo ":: Detaching $QS_CONF from the other caelestia variant"

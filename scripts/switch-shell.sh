@@ -1,5 +1,5 @@
 #!/bin/bash
-# Switch between Hyprland shells: caelestia | cykler | ambxst | dms | noctalia | end4 | end4pc | omarchy | xenon | glyph | ryoku | nyx
+# Switch between Hyprland shells: caelestia | novae | ambxst | dms | noctalia | end4 | end4pc | omarchy | xenon | glyph | ryoku | nyx
 # Usage: switch-shell.sh [--dry-run] [shell]
 #   no argument = interactive fuzzel picker (falls back to usage text)
 #   --dry-run   = print the teardown/launch plan and the active.conf that would
@@ -179,10 +179,10 @@ declare -A MATCH_SPECS=(
   [caelestia]='-f qs -c caelestia
 -f caelestia shell
 -f caelestia resizer'
-  # cykler runs as the same Quickshell config name as caelestia (see the variant
+  # novae runs as the same Quickshell config name as caelestia (see the variant
   # swap in lib/shell-common.sh): the same patterns match it, and only one of the
   # two can ever run.
-  [cykler]='-f qs -c caelestia
+  [novae]='-f qs -c caelestia
 -f caelestia shell
 -f caelestia resizer'
   # AMBXst — /usr/local/bin/ambxst is now a Go daemon that supervises
@@ -239,6 +239,12 @@ declare -A MATCH_SPECS=(
 -f qs -p /usr/share/nyx( -d)?$
 -f qs -p [^ ]*/Projects/nyx/lock[.]qml
 -f qs -p /usr/share/nyx/lock[.]qml'
+  # serpantinum runs as `quickshell ... -p <checkout>/src/quickshell/...`,
+  # started by serpantinumd (a bash script with its own pid + lock file). The
+  # path is anchored so an editor holding a file from the checkout cannot match;
+  # the daemon is matched by command line since its comm is bash.
+  [serpantinum]='-f quickshell .*serpantinum/src/quickshell
+-f serpantinumd'
 )
 
 # Not owned by any one shell: helpers that previous shells' configs leave
@@ -262,13 +268,14 @@ SHARED_MATCH_SPECS='-x swaync
 # is TERMed by command line.
 quit_caelestia() { command -v qs >/dev/null 2>&1 && qs -c caelestia kill 2>/dev/null; }
 # Same identity, same IPC verb — the CLI always talks to `qs -c caelestia`.
-quit_cykler() { quit_caelestia; }
+quit_novae() { quit_caelestia; }
 quit_dms() { command -v dms >/dev/null 2>&1 && dms kill 2>/dev/null; }
 quit_end4() { command -v qs >/dev/null 2>&1 && qs -c ii kill 2>/dev/null; }
 quit_end4pc() { command -v qs >/dev/null 2>&1 && qs -c end4-pC kill 2>/dev/null; }
 # owe's unit is disabled session-wide; it belongs to omarchy. Leaving the shell
 # stops its renderer so it cannot draw over the next shell's wallpaper.
 quit_omarchy() { systemctl --user stop owed.service 2>/dev/null; return 0; }
+quit_serpantinum() { "$HOME/.local/share/serpantinum/bin/serpantinumd" stop >/dev/null 2>&1; return 0; }
 # Only ask ambxst to quit if it's actually running: its CLI trusts a
 # cached PID in /tmp/ambxst.pid, and a stale entry there makes it kill
 # whatever unrelated process now owns that recycled PID.
@@ -321,21 +328,33 @@ quit_nyx() {
 # Settle wait between starting ambxst and re-asserting its monitor scale.
 AMBXST_MONITOR_SETTLE_SECS=1
 
-# Both caelestia and cykler are the config "caelestia" but need their OWN plugin
-# (the fork's has types the packaged one lacks; cykler's is built into its
+# Both caelestia and novae are the config "caelestia" but need their OWN plugin
+# (the fork's has types the packaged one lacks; novae's is built into its
 # prefix and must not see the fork's M3Shapes). hypr-user.lua exports the same
 # pair for a cold login — hyprland only applies `env` at startup, so a switch
 # without a relogin needs it here.
+#
+# novae v1.0.0 also ships its own C++ `caelestia` CLI and caelestia-lib in its
+# prefix; the CLI must win over /usr/bin/caelestia (the fork's Python CLI) for
+# everything the novae shell spawns, and prefix/share carries its component
+# manifests. Only novae's launch prepends them; the fork keeps the system CLI.
 #   <name> <inherit QML2_IMPORT_PATH: 0|1>
 launch_caelestia_variant() {
   local qml lib
   read -r qml lib <<<"$(variant_env "$1")"
   [ "$2" = 1 ] && qml="$qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
-  QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" caelestia shell -d &
+  if [ "$1" = novae ]; then
+    PATH="$NOVAE_PREFIX/bin:$PATH" \
+      XDG_DATA_DIRS="$NOVAE_PREFIX/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+      QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" \
+      caelestia shell -d &
+  else
+    QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" caelestia shell -d &
+  fi
   disown
 }
 launch_caelestia() { launch_caelestia_variant caelestia 1; }
-launch_cykler() { launch_caelestia_variant cykler 0; }
+launch_novae() { launch_caelestia_variant novae 0; }
 launch_ambxst() {
   # ambxst rewrites the monitor on startup; shells/ambxst/overrides.lua
   # puts it back at scale 1 on the next reload.
@@ -415,6 +434,11 @@ launch_nyx() {
   # -d detaches, like the separate session launcher; bin/nyx owns the root and
   # QML_IMPORT_PATH for Nyx.Kit.
   "$cmd" -d &
+  disown
+}
+launch_serpantinum() {
+  # serpantinumd keeps a pid + lock file, so a second start exits cleanly.
+  "$HOME/.local/share/serpantinum/bin/serpantinumd" start &
   disown
 }
 
@@ -536,7 +560,7 @@ if [ "$DRY_RUN" = 1 ]; then
   exit 0
 fi
 
-# A shell that shares the caelestia identity (cykler) must be installed before
+# A shell that shares the caelestia identity (novae) must be installed before
 # anything is torn down, or the switch leaves the session with no shell.
 variant_installed "$SHELL_NAME" || {
   echo "Error: $SHELL_NAME is not installed (run scripts/setup-$SHELL_NAME.sh)" >&2

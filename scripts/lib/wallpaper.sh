@@ -23,9 +23,9 @@
 # shellcheck disable=SC2034  # read by the sourcing scripts
 WALLPAPER_SOURCES=(
     "caelestia|text|.local/state/caelestia/wallpaper/path.txt|"
-    # cykler shares caelestia's state dir: the packaged CLI writes the path
+    # novae shares caelestia's state dir: the packaged CLI writes the path
     # whichever variant set it last.
-    "cykler|text|.local/state/caelestia/wallpaper/path.txt|"
+    "novae|text|.local/state/caelestia/wallpaper/path.txt|"
     "ambxst|json|.cache/ambxst/wallpapers.json|.currentWall // empty"
     "dms|json|.local/state/dms/session.json|.wallpaperPath // empty"
     "noctalia|toml|.local/state/noctalia/settings.toml|wallpaper.last.path"
@@ -39,6 +39,10 @@ WALLPAPER_SOURCES=(
     # nyx keeps a per-theme override in settings.json; a theme's own picture
     # (no override) is not a file path here, so this yields none.
     "nyx|json|.config/nyx/settings.json|.themes[.theme].wallpaper // empty"
+    # serpantinum keeps the chosen wallpaper as a top-level settings key
+    # (Config.peekSetting("wallpaper") in ThemeBackend.qml); the matugen cache
+    # copy is derived, not the choice.
+    "serpantinum|json|.config/serpantinum/settings.json|.wallpaper // empty"
 )
 
 wallpaper_home() { echo "${SHELL_WALLPAPER_HOME:-$HOME}"; }

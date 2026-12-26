@@ -67,6 +67,6 @@ dotfiles/omarchy/themes/
 # tests/terminal-art leave one too.
 __pycache__/
 
-# cykler's Keybinds page reads hypr/variables.lua; setup-cykler.sh links the
+# novae's Keybinds page reads hypr/variables.lua; setup-novae.sh links the
 # caelestia-dots copy through the ~/.config/hypr symlink. Machine-specific.
 dotfiles/hypr/variables.lua

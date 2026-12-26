@@ -96,7 +96,7 @@ and the rest load, keep stock and clean up the pins. If anything fails, go back:
 `scripts/switch-quickshell.sh git`. Record the outcome here.
 
 **Outcome so far (2026-12-14):** switched to stock `quickshell` 0.3.2 with the
-caelestia module enabled; cykler (which runs caelestia's config) loads and runs
+caelestia module enabled; novae (which runs caelestia's config) loads and runs
 normally. The other configs (`ii`, `end4-pC`, `xenon`, `ambxst`, `omarchy`, `dms`)
 still need trying one at a time before the `aur/` pins, the `noctalia-qs` guard
 and the self-heal can be cleaned up.
@@ -258,7 +258,7 @@ only thing the Caelestia plugin needs from sndio:
 libcaelestia-services.so -> libcava.so.1 -> libsndio.so.7 (gone)
 ```
 
-Both caelestia and cykler then failed to load their plugin, surfacing as
+Both caelestia and novae then failed to load their plugin, surfacing as
 "Type ServiceLoader unavailable" / "Type Audio unavailable", with the real
 "cannot open shared object file" only in qs's log. Raw `qs -c caelestia -d`
 falls back to the unowned `/usr/lib/qt6/qml/Caelestia` leftover (see the

@@ -72,9 +72,9 @@ install and switch them, and everything the shells have in common.
 - **`~/.config/fish` is dcli's, and shell-agnostic.** `dotfiles/fish/config.fish`
   owns the abbrs, editor vars and paths. It must not source a file from
   `~/.config/caelestia`: that is the active shell's settings dir, swapped
-  between caelestia and cykler, and cykler's copy has no `user-config.fish` — so
+  between caelestia and novae, and novae's copy has no `user-config.fish` — so
   `op`, `ee`, `vv`, the fnm hook and the editor vars silently vanished whenever
-  cykler was active. smoke drift-checks both the dependency and the abbr set.
+  novae was active. smoke drift-checks both the dependency and the abbr set.
 - **Colours.** `caelestia scheme set` writes `~/.config/hypr/scheme/current.lua`
   (required as `scheme.current`). matugen writes `dotfiles/hypr/hyprland/colors.lua`
   and `hyprlock/colors.conf` for the rest; end4pc's matugen writes
@@ -95,8 +95,8 @@ These are the actual paths on a synced machine.
 | `~/.config/{foot,btop,fuzzel,cava,nvim,yazi,lazygit,git}` -> `dcli/dotfiles/*` | shared app config; several shells write generated palettes into foot/btop/fuzzel, so they cannot live in a shell's own checkout | `link-dotfiles.sh` |
 | `~/Projects/shell/real` | **caelestia fork** — origin `JASSIM-ALHUMAID/my-caelestia`, branch `my-caelestia`, upstream `caelestia-dots/shell`. Source of truth for the QML/C++ | `setup-caelestia.sh` |
 | `~/.config/quickshell/caelestia` | the installed caelestia QML (written by the fork's scripts, refreshed by `sync-live.sh`) | fork |
-| `~/.local/share/cykler-caelestia/{repo,prefix,config}` | cykler's checkout, its user-level install prefix, and its own settings dir | cykler |
-| `~/.local/share/caelestia-fork/quickshell/caelestia` | the caelestia fork's QML — its permanent home once migrated; the `~/.config` link decides what is active | `setup-cykler.sh`, `activate_shell_variant` |
+| `~/.local/share/novae/{repo,lib,cli,prefix,config}` | novae's shell/lib/CLI checkouts, its user-level install prefix (lib + C++ CLI + QML/plugin), and its own settings dir | novae |
+| `~/.local/share/caelestia-fork/quickshell/caelestia` | the caelestia fork's QML — its permanent home once migrated; the `~/.config` link decides what is active | `setup-novae.sh`, `activate_shell_variant` |
 | `~/.config/caelestia` -> `~/Projects/shell/real/caelestia-configs` | caelestia's runtime config (`shell.json`, `keybinds.json`, `hypr-vars.lua`, `hypr-user.lua`) — version-controlled *inside the fork*, not here | `setup-caelestia.sh` |
 | `~/.local/lib/qt6/qml`, `~/.local/lib/caelestia` | the C++ plugin built from the fork | fork `scripts/install.sh --skip-sddm` |
 | `~/.local/share/caelestia` | upstream `caelestia-dots` dots clone; provides `hypr/hyprland.lua` (the Lua config caelestia loads). `~/.config/uwsm` is a symlink into it, **not created by this repo**. `~/.config/fish` is dcli's own (`dotfiles/fish`) and `~/.config/fastfetch` + `starship.toml` follow the active shell (`apply-terminal-theme.sh`) | `setup-caelestia.sh` |
@@ -281,7 +281,7 @@ sufficient. Work through all of these:
     mascot and signature surface (ambxst's notch and AxLab console, Dux's spy duck on a
     patchbay, noctalia's owl and live moon phase, xenon's flame and flight control, ii's
     oscilloscope, pC's preset card, omarchy's omakase menu, glyph's matrix, ryoku's
-    Amaterasu issue) — not from its picker blurb. Caelestia and its cykler fork are the one
+    Amaterasu issue) — not from its picker blurb. Caelestia and novae are the one
     exception: their `main` renders the dashboard template from `_alt/<shell>/` (an override
     row keeps the render identity under `main/<shell>/`); each copy carries that shell's own
     640 px `logo.png`, so the high-resolution kitty logo matches every other main greeting.
@@ -290,7 +290,7 @@ sufficient. Work through all of these:
     640 px `logo.png` beside `config.jsonc` (fastfetch `kitty` type, so it also works over ssh);
     `dotfiles/terminal/_pixel/<name>/fastfetch/` repeats the greeting with a half-block
     `logo.txt` (made by `scripts/make-terminal-logo.py`, Pillow, authoring time only); smoke
-    fails if the two greetings drift apart, except for caelestia/cykler, whose pixel art
+    fails if the two greetings drift apart, except for caelestia/novae, whose pixel art
     intentionally keeps the old aurora / notch look. Bars use only
     `● ○ ■ □ ◆ ◇ ▪ ▫ ▬ ▭ ━ ╌ ·`, since `█ ▒ ░ ▰ ▱` render badly. Screenshot a layout only
     after the window has settled: a tiling WM resizes a fresh terminal, and a logo measured
@@ -305,11 +305,11 @@ sufficient. Work through all of these:
     `scripts/switch-shell.sh --dry-run <name>`, then `scripts/doctor.sh`.
 
 A shell that is a **sibling fork of an installed shell** cannot get its own
-config name: it runs under its sibling's name (cykler and caelestia are both the
+config name: it runs under its sibling's name (novae and caelestia are both the
 Quickshell config `caelestia`), so the identity is swapped instead of duplicated.
 `scripts/lib/shell-common.sh:activate_shell_variant` owns that swap — the two
 `~/.config` links plus the per-launch plugin env — and `switch-shell.sh` calls it
 after the teardown and before the reload. Such a shell's registry record points at
 the sibling's Hyprland config, its setup hook installs into its own user prefix,
 and `doctor.sh` fails while `~/.config/quickshell/caelestia` is not a symlink
-(the sibling's own installer writes through it). See [shells/cykler.md](shells/cykler.md).
+(the sibling's own installer writes through it). See [shells/novae.md](shells/novae.md).

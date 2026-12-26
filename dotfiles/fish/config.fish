@@ -62,9 +62,9 @@ if status is-interactive
 end
 
 # This config used to source ~/.config/caelestia/user-config.fish. That path is
-# the active shell's settings dir, swapped between caelestia and cykler, and
-# cykler's copy has no user-config.fish — so `op`, `ee`, `vv`, `zd`, the fnm
-# hook and the editor vars silently vanished whenever cykler was active. dcli
+# the active shell's settings dir, swapped between caelestia and novae, and
+# novae's copy has no user-config.fish — so `op`, `ee`, `vv`, `zd`, the fnm
+# hook and the editor vars silently vanished whenever novae was active. dcli
 # owns the shell-agnostic config; the shell's dir is not a dependency.
 
 # Paths
@@ -80,3 +80,6 @@ command -v fnm &> /dev/null && fnm env --shell fish | source
 # bun
 set --export BUN_INSTALL "$HOME/.bun"
 set --export PATH $BUN_INSTALL/bin $PATH
+
+# forge (Rust compiler backend)
+fish_add_path --prepend $HOME/.forge/bin

@@ -5,7 +5,7 @@ enabled_modules:
 - base
 - hyprland-entry
 - caelestia
-- shell-cykler
+- shell-novae
 - ambxst
 - shell-dms
 - shell-noctalia
@@ -16,6 +16,7 @@ enabled_modules:
 - shell-glyph
 - shell-ryoku
 - shell-nyx
+- shell-serpantinum
 - shell-fish
 - grub-theme
 - sddm-theme

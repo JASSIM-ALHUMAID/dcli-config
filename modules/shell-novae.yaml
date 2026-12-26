@@ -1,0 +1,73 @@
+description: novae (novae-dots/shell) - second caelestia variant, built from source with lib and CLI
+
+# Required build deps from upstream's install-deps.sh (REQ_REPO), plus the AUR
+# half that is not owned elsewhere. quickshell-git is deliberately NOT declared:
+# the provider has exactly one owner, modules/shells-quickshell{,-git}.yaml.
+# caelestia-cli is deliberately NOT declared either: since novae v1.0.0 the
+# `caelestia` command is the C++ CLI from novae-dots/cli, built into the user
+# prefix by setup-novae.sh (the AUR caelestia-cli is the old Python CLI and
+# belongs to the caelestia module). ftxui >= 7 is built into the same prefix;
+# there is no Arch package for it.
+# Optional feature groups we do not use (ocr, colour picker, calendar events)
+# are deliberately absent; the ones below are what the shell assumes day to day.
+packages:
+  - cmake
+  - ninja
+  - python
+  - gettext
+  - taglib
+  - qt6-shadertools
+  - qt6-base
+  - qt6-declarative
+  - qt6-imageformats
+  - qt6-multimedia
+  - qt6-wayland
+  - wayland
+  - wayland-protocols
+  - tomlplusplus
+  - ffmpeg
+  - libqalculate
+  - libpipewire
+  - aubio
+  - libcava
+  - qt6-m3shapes-git            # AUR — the QML module the shell imports
+  - ttf-material-symbols-variable
+  - ttf-rubik-vf                # AUR
+  - ttf-cascadia-code-nerd
+  # Feature groups: screenshots, brightness, sensors & power, network, web,
+  # desktop links, script shells. CLI runtime helpers: dart-sass (Discord),
+  # gpu-screen-recorder (record), cliphist/fuzzel (clipboard history), dconf.
+  - grim
+  - slurp
+  - wl-clipboard
+  - swappy
+  - brightnessctl
+  - ddcutil
+  - lm_sensors
+  - power-profiles-daemon
+  - networkmanager
+  - curl
+  - jq
+  - xdg-utils
+  - libnotify
+  - dart-sass
+  - gpu-screen-recorder
+  - cliphist
+  - fuzzel
+  - dconf
+  - fish
+  - bash
+
+# Nothing under /usr or /etc is written: caelestia-lib, the CLI and the shell
+# install into a user prefix (see scripts/setup-novae.sh; lib is configured with
+# -DINSTALL_SUDOERS=OFF). ~/.config/quickshell/caelestia and ~/.config/caelestia
+# are links owned by switch-shell.sh (the variant swap in
+# scripts/lib/shell-common.sh), so there is no `dotfiles:` entry here — a dcli
+# dotfiles sync must not replace them.
+#
+# novae's own installer, updater and its in-shell Updates page are never used:
+# they install through pkexec/sudo with prefix=/ (and the installer installs the
+# CLI stack into /usr), and the user-level QML would shadow the result anyway.
+# scripts/update-novae.sh re-runs this module's setup hook.
+post_install_hook: scripts/setup-novae.sh
+hook_behavior: once

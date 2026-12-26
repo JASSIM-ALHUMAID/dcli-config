@@ -14,10 +14,10 @@
 # Adding a shell here is necessary but not sufficient — see the "New shell"
 # checklist in docs/ARCHITECTURE.md.
 caelestia|~/.local/share/caelestia/hypr/hyprland.lua|caelestia.svg|Material You, softly glowing
-# cykler is the same Quickshell config name as caelestia (see the variant swap in
+# novae is the same Quickshell config name as caelestia (see the variant swap in
 # scripts/lib/shell-common.sh), so it shares caelestia's Hyprland config; only
 # one of the two is installed at a time.
-cykler|~/.local/share/caelestia/hypr/hyprland.lua|cykler.svg|caelestia's sibling fork, extras built in
+novae|~/.local/share/caelestia/hypr/hyprland.lua|novae.svg|caelestia's sibling fork, extras built in
 ambxst|~/.local/share/ambxst/hyprland.lua|ambxst.svg|Astal-built command deck
 dms|shells/dms/hyprland.lua|dms.svg|Dux Shell · the Dank lineage, reborn
 noctalia|shells/noctalia/hyprland.lua|noctalia.svg|A quiet night sky · native, Qt-free
@@ -30,3 +30,4 @@ ryoku|shells/ryoku/hyprland.lua|ryoku.png|The whole Ryoku desktop, as shipped
 # nyx is a checkout (or the optional nyx-shell package) and loads its own
 # Hyprland config through shells/nyx/hyprland.lua, a loader like glyph's.
 nyx|shells/nyx/hyprland.lua|nyx.svg|caelestia-derived, flat settings, Hyprland pages
+serpantinum|shells/serpantinum/hyprland.lua|serpantinum.svg|Material You, a whole desktop · self-updating

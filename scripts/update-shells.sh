@@ -29,7 +29,9 @@ CHECKOUT_RECORDS=(
     "xenon|$REAL_HOME/.local/share/xenon-shell|update-xenon.sh"
     "glyph|$REAL_HOME/.local/share/glyph-rice|update-glyph.sh|config/quickshell/glyph/settings/Rules.qml"
     "ryoku|$REAL_HOME/.local/share/ryoku-shell|update-ryoku.sh"
-    "cykler|$REAL_HOME/.local/share/cykler-caelestia/repo|update-cykler.sh"
+    "novae|$REAL_HOME/.local/share/novae/repo|update-novae.sh"
+    # serpantinum is self-updating upstream (it stages releases itself); report only.
+    "serpantinum|$REAL_HOME/.local/share/serpantinum|-"
     # nyx is the owner's own project checkout, not a fork that dcli pulls.
     "nyx|$REAL_HOME/Projects/nyx|-"
 )

@@ -9,7 +9,7 @@ a shell.
 | Shell | Launch | Notes |
 |---|---|---|
 | [caelestia](caelestia.md) | `caelestia shell -d` | Custom fork, built from source. The most involved one. |
-| [cykler](cykler.md) | `caelestia shell -d` | Sibling fork of caelestia-dots/shell; same config name, swapped by `switch-shell.sh`. User-level build. |
+| [novae](novae.md) | `caelestia shell -d` | Sibling fork of caelestia-dots/shell (formerly cykler); same config name, swapped by `switch-shell.sh`. User-level build of shell + lib + C++ CLI. |
 | [ambxst](ambxst.md) | `ambxst` | Custom fork, own installer. |
 | [dms](dms.md) | `dms run` | Packaged (`dux-shell`), no fork. Lowest maintenance. |
 | [noctalia](noctalia.md) | `noctalia` | v5 — native C++, **no Quickshell**. Packaged. |
@@ -17,6 +17,7 @@ a shell.
 | [end4pc](end4pc.md) | `qs -c end4-pC` | pctrade's end-4 fork, via a personal fork. |
 | [omarchy](omarchy.md) | `quickshell -n -p $OMARCHY_PATH/shell` | DHH's v4 (`quattro`). Checkout, not a package. Never run its `install.sh`. |
 | [xenon](xenon.md) | `qs -c xenon` | MannuVilasara/xenon-shell, no local fork. |
+| [serpantinum](serpantinum.md) | `serpantinumd start` | ilyamiro/serpantinum. Checkout, launched by its own daemon. Self-updating upstream. |
 | [glyph](glyph.md) | `qs -p ~/.config/quickshell/glyph` | Nebelung-cloud/glyph-rice, Nothing-OS rice. Checkout, never its `install.sh`. |
 | [ryoku](ryoku.md) | `ryoku-shell daemon` | Ryoku-dev/ryoku, the distro's Quickshell desktop. Checkout + local Go/Qt build; never its installer or `materialize`. |
 | [nyx](nyx.md) | `nyx-shell -d` / `~/Projects/nyx/bin/nyx -d` | The owner's own caelestia-derived shell. Checkout, optional `nyx-shell-git` package; loads its own Hyprland config. |
@@ -78,7 +79,7 @@ dependencies are declared as module `packages:` (not installed from the hook).
 | Shell | origin | branch | `upstream` remote |
 |---|---|---|---|
 | caelestia | `JASSIM-ALHUMAID/my-caelestia` | `my-caelestia` | `caelestia-dots/shell` |
-| cykler | `cykler01/cykler-caelestia` | `main` | none — tracked directly |
+| novae | `novae-dots/shell` | `main` | none — tracked directly |
 | ambxst | `JASSIM-ALHUMAID/my-Ambxst` | `my-ambxst` | `Axenide/Ambxst` |
 | end4 | `JASSIM-ALHUMAID/my-end4` | `my-ii` | `end-4/dots-hyprland` |
 | end4pc | `JASSIM-ALHUMAID/my-end4-pC` | `my-end4pc` | `pctrade/end4-pC` |

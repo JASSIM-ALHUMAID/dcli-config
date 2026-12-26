@@ -30,7 +30,8 @@ CHECKOUTS=(
     "$HOME/.local/share/xenon-shell|xenon"
     "$HOME/.local/share/glyph-rice|glyph"
     "$HOME/.local/share/ryoku-shell|ryoku"
-    "$HOME/.local/share/cykler-caelestia/repo|cykler-caelestia"
+    "$HOME/.local/share/novae/repo|novae"
+    "$HOME/.local/share/serpantinum|serpantinum"
     "$HOME/Projects/nyx|nyx"
 )
 # ~/.config symlinks the shells' own launchers resolve through.
@@ -203,13 +204,13 @@ check_shell_links() {
     done
 }
 
-# ── caelestia / cykler variant ───────────────────────────────────────────────
+# ── caelestia / novae variant ───────────────────────────────────────────────
 # Both are the Quickshell config "caelestia": one identity, swapped by
 # switch-shell.sh (lib/shell-common.sh:activate_shell_variant). The link must be
 # a symlink and must match active.conf, or the next login starts the wrong shell.
 check_caelestia_variant() {
     local cur target want
-    # An install from cykler's own installer (or the old caelestia-shell package)
+    # An install from novae's own installer (or the old caelestia-shell package)
     # is inert: quickshell reads XDG_CONFIG_HOME first. Flag it, do not remove it
     # — and check it before the early returns, since a real directory at the link
     # is exactly when the inert copy most needs explaining.
@@ -218,7 +219,7 @@ check_caelestia_variant() {
     fi
     cur=$(current_shell) || return
     if [ -e "$CAELESTIA_QS_LINK" ] && [ ! -L "$CAELESTIA_QS_LINK" ]; then
-        fail "$CAELESTIA_QS_LINK is a real directory, not the variant symlink (a fork installer wrote through it — run scripts/setup-cykler.sh or switch-shell.sh caelestia)"
+        fail "$CAELESTIA_QS_LINK is a real directory, not the variant symlink (a fork installer wrote through it — run scripts/setup-novae.sh or switch-shell.sh caelestia)"
         return
     fi
     if [ ! -L "$CAELESTIA_QS_LINK" ]; then
@@ -228,7 +229,7 @@ check_caelestia_variant() {
     target=$(readlink -f "$CAELESTIA_QS_LINK")
     case "$cur" in
     caelestia) want=$(readlink -f "$CAELESTIA_FORK_QML") ;;
-    cykler) want=$(readlink -f "$CYKLER_QML") ;;
+    novae) want=$(readlink -f "$NOVAE_QML") ;;
     *) want="" ;;
     esac
     if [ -n "$want" ] && [ "$target" != "$want" ]; then
@@ -239,7 +240,7 @@ check_caelestia_variant() {
     # The settings link is the other half of the identity: a half-completed swap
     # would keep the other variant's shell.json while the QML is right.
     case "$cur" in
-    caelestia | cykler)
+    caelestia | novae)
         want=$(variant_targets "$cur")
         want=${want#*|}
         if [ ! -L "$CAELESTIA_CONF_LINK" ] || [ "$(readlink -f "$CAELESTIA_CONF_LINK")" != "$(readlink -f "$want")" ]; then
@@ -251,7 +252,7 @@ check_caelestia_variant() {
     esac
 }
 
-# ── caelestia / cykler plugin linkage ────────────────────────────────────────
+# ── caelestia / novae plugin linkage ────────────────────────────────────────
 # A system soname bump (sndio 1.10 -> 1.11 on 2026-11-23) leaves the user-built
 # Caelestia plugin linking a library that no longer exists; the shell then dies
 # on "Type ServiceLoader unavailable", with the real cause only in qs's log. ldd
@@ -259,7 +260,7 @@ check_caelestia_variant() {
 # inactive one would fail the next switch.
 check_caelestia_linkage() {
     local name env qml root unresolved
-    for name in caelestia cykler; do
+    for name in caelestia novae; do
         env=$(variant_env "$name") || continue
         read -r qml _ <<<"$env"
         root="$qml/Caelestia"

@@ -60,13 +60,14 @@ read -r -d '' JQ_CAELESTIA <<'JQ' || true
 JQ
 PALETTE_SOURCES=(
     "caelestia|.local/state/caelestia/scheme.json|$JQ_CAELESTIA"
-    "cykler|.local/state/caelestia/scheme.json|$JQ_CAELESTIA"
+    "novae|.local/state/caelestia/scheme.json|$JQ_CAELESTIA"
     "ambxst|.cache/ambxst/colors.json|$JQ_AMBXST"
     "dms|.cache/DankMaterialShell/dms-colors.json|$JQ_DMS"
     "end4|.local/state/quickshell/user/generated/colors.json|$JQ_SNAKE"
     "end4pc|.local/state/quickshell/user/generated/colors.json|$JQ_SNAKE"
     "xenon|.cache/xenon/colors.json|$JQ_XENON"
     "ryoku|.cache/ryoku/colors.json|$JQ_CAMEL"
+    "serpantinum|.local/state/serpantinum/qs_colors.json|$JQ_SNAKE"
 )
 
 HEX_RE='^#[0-9a-fA-F]{6}$'

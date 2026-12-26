@@ -118,8 +118,8 @@ current_shell() {
     echo "${src:-none}"
 }
 
-# ── caelestia / cykler: one identity, two installs ───────────────────────────
-# cykler-caelestia is a sibling fork of caelestia-dots/shell: same Quickshell
+# ── caelestia / novae: one identity, two installs ───────────────────────────
+# novae is a sibling fork of caelestia-dots/shell: same Quickshell
 # config name ("caelestia"), same Caelestia QML module, same ~/.config/caelestia
 # and ~/.local/state/caelestia. Only one can be installed at a time, so the
 # identity is SWAPPED, not duplicated — two links retargeted by switch-shell.sh.
@@ -130,27 +130,27 @@ CAELESTIA_FORK_QML="$HOME/.local/share/caelestia-fork/quickshell/caelestia"
 # setup-caelestia.sh and update-shells.sh honour CAELESTIA_DEV for the checkout,
 # so the config dir follows the same override.
 CAELESTIA_FORK_CONF="${CAELESTIA_DEV:-$HOME/Projects/shell/real}/caelestia-configs"
-CYKLER_PREFIX="$HOME/.local/share/cykler-caelestia/prefix"
-CYKLER_QML="$CYKLER_PREFIX/etc/xdg/quickshell/caelestia"
-CYKLER_CONF="$HOME/.local/share/cykler-caelestia/config"
+NOVAE_PREFIX="$HOME/.local/share/novae/prefix"
+NOVAE_QML="$NOVAE_PREFIX/etc/xdg/quickshell/caelestia"
+NOVAE_CONF="$HOME/.local/share/novae/config"
 
 # variant_targets <name> — "<qml dir>|<config dir>" for a shell that shares the
 # caelestia identity; returns 1 for every other shell.
 variant_targets() {
     case "$1" in
     caelestia) echo "$CAELESTIA_FORK_QML|$CAELESTIA_FORK_CONF" ;;
-    cykler) echo "$CYKLER_QML|$CYKLER_CONF" ;;
+    novae) echo "$NOVAE_QML|$NOVAE_CONF" ;;
     *) return 1 ;;
     esac
 }
 
 # variant_env <name> — "<QML2_IMPORT_PATH> <CAELESTIA_LIB_DIR>" for the plugin
 # that belongs to that variant. The fork's plugin lives in ~/.local/lib and its
-# M3Shapes shadows the packaged one, so cykler must see only its own prefix.
+# M3Shapes shadows the packaged one, so novae must see only its own prefix.
 variant_env() {
     case "$1" in
     caelestia) echo "$HOME/.local/lib/qt6/qml $HOME/.local/lib/caelestia" ;;
-    cykler) echo "$CYKLER_PREFIX/lib/qt6/qml $CYKLER_PREFIX/lib/caelestia" ;;
+    novae) echo "$NOVAE_PREFIX/lib/qt6/qml $NOVAE_PREFIX/lib/caelestia" ;;
     *) return 1 ;;
     esac
 }
@@ -163,10 +163,14 @@ variant_installed() {
     qml=${targets%%|*}
     conf=${targets#*|}
     [ -d "$conf" ] || return 1
-    if [ "$1" = cykler ]; then
-        # A QML tree without its plugin starts and dies with "not a type", and by
-        # then the switch has already killed the running shell.
-        [ -d "$qml" ] && [ -d "$CYKLER_PREFIX/lib/qt6/qml/Caelestia" ]
+    if [ "$1" = novae ]; then
+        # A QML tree without its plugin starts and dies with "not a type"; the
+        # v1 shell also needs its C++ CLI and libcaelestia, both built by the
+        # same setup hook. By then the switch has already killed the running
+        # shell.
+        [ -d "$qml" ] && [ -d "$NOVAE_PREFIX/lib/qt6/qml/Caelestia" ] &&
+            [ -x "$NOVAE_PREFIX/bin/caelestia" ] &&
+            compgen -G "$NOVAE_PREFIX/lib/libcaelestia.so.*" >/dev/null
         return
     fi
     [ -d "$qml" ] && return 0
@@ -191,7 +195,7 @@ unique_backup() {
 
 # activate_shell_variant <name> — retarget the caelestia identity at <name>.
 # No-op for every other shell. Called by switch-shell.sh (after the teardown,
-# before the reload) and by setup-caelestia.sh / setup-cykler.sh.
+# before the reload) and by setup-caelestia.sh / setup-novae.sh.
 activate_shell_variant() {
     local name="$1" targets qml conf aside
     targets=$(variant_targets "$name") || return 0

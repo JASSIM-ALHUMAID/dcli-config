@@ -138,8 +138,8 @@ case "$(printf '%s' "$src" | cut -f1)" in
   */_alt/caelestia/starship.toml) ok "registry: caelestia main reads the alt dashboard" ;;
   *) bad "registry: caelestia main source path: $src" ;;
 esac
-src=$(terminal_variant_source main starship cykler)
-assert_eq "registry: cykler main render identity" "main/cykler" "$(printf '%s' "$src" | cut -f2)"
+src=$(terminal_variant_source main starship novae)
+assert_eq "registry: novae main render identity" "main/novae" "$(printf '%s' "$src" | cut -f2)"
 assert_eq "registry: render path maps back to its shell" "xenon" \
   "$(terminal_variant_render_shell "$TERMINAL_STATE_DIR/render/main/xenon/starship.toml")"
 
@@ -147,7 +147,7 @@ assert_eq "registry: render path maps back to its shell" "xenon" \
 # The registry module constructs paths but never checks them; the real tree is
 # the other half of the contract, so assert it against the checkout, not the
 # throwaway TERMINAL_DOTFILES_DIR fixture above.
-REGISTRY_SHELLS=(ambxst caelestia cykler dms end4 end4pc glyph noctalia omarchy ryoku xenon)
+REGISTRY_SHELLS=(ambxst caelestia novae dms end4 end4pc glyph noctalia omarchy ryoku xenon)
 LEGACY_SHELLS=(ambxst dms end4 end4pc noctalia xenon)
 terminal_root="$REPO_DIR/dotfiles/terminal"
 layout_gaps=""
@@ -183,7 +183,7 @@ fi
 # of the output, not just of the render path. Render both into the fixture.
 render_sig_dir="$fixture/render-sigs"
 mkdir -p "$render_sig_dir"
-for shell in caelestia cykler; do
+for shell in caelestia novae; do
   if ! HOME="$fixture/home" TERMINAL_DOTFILES_DIR="$terminal_root" TERMINAL_STATE_DIR="$render_sig_dir" bash -c '
     . "'"$REPO_DIR"'/scripts/lib/wallpaper.sh" || exit 1
     . "'"$REPO_DIR"'/scripts/lib/palette.sh" || exit 1
@@ -194,17 +194,17 @@ for shell in caelestia cykler; do
   fi
 done
 sig_cael=$(grep -F '󰙴' "$render_sig_dir/render/main/caelestia/fastfetch/config.jsonc" 2>/dev/null || true)
-sig_cyk=$(grep -F '󰙴' "$render_sig_dir/render/main/cykler/fastfetch/config.jsonc" 2>/dev/null || true)
+sig_cyk=$(grep -F '󰙴' "$render_sig_dir/render/main/novae/fastfetch/config.jsonc" 2>/dev/null || true)
 if [ -n "$sig_cael" ] && [ -n "$sig_cyk" ] && [ "$sig_cael" != "$sig_cyk" ] &&
-    grep -qF 'caelestia ·' <<<"$sig_cael" && grep -qF 'cykler ·' <<<"$sig_cyk"; then
-  ok "layout: {{shell}} renders distinct caelestia/cykler signature lines"
+    grep -qF 'caelestia ·' <<<"$sig_cael" && grep -qF 'novae ·' <<<"$sig_cyk"; then
+  ok "layout: {{shell}} renders distinct caelestia/novae signature lines"
 else
-  bad "layout: {{shell}} signatures collided (caelestia='$sig_cael', cykler='$sig_cyk')"
+  bad "layout: {{shell}} signatures collided (caelestia='$sig_cael', novae='$sig_cyk')"
 fi
 
 # The main greeting must wear the high-resolution kitty logo like every other
 # main shell, not the alt dashboard's text logo; each shell keeps its own mark.
-for shell in caelestia cykler; do
+for shell in caelestia novae; do
   rendered="$render_sig_dir/render/main/$shell/fastfetch"
   if grep -qF '"type": "kitty"' "$rendered/config.jsonc" 2>/dev/null &&
       grep -qF '"preserveAspectRatio": true' "$rendered/config.jsonc" 2>/dev/null &&
@@ -215,7 +215,7 @@ for shell in caelestia cykler; do
   fi
 done
 
-for shell in caelestia cykler; do
+for shell in caelestia novae; do
   src=$(terminal_variant_source main fastfetch "$shell")
   case "$(printf '%s' "$src" | cut -f1)" in
     */_alt/$shell/fastfetch) ok "registry: main fastfetch for $shell reads its alt dashboard" ;;
@@ -258,7 +258,7 @@ assert_eq "resolver: the pixel prompt inherits main" \
   "$resolver_root/xenon/starship.toml" "$(TERMINAL_PREFER_ALT_V3=1 terminal_source starship xenon)"
 assert_eq "resolver: the legacy greeting is the legacy template" \
   "$resolver_root/_legacy/xenon/fastfetch" "$(TERMINAL_PREFER_LEGACY=1 terminal_source fastfetch xenon)"
-for shell in caelestia cykler; do
+for shell in caelestia novae; do
   assert_eq "resolver: $shell fastfetch reads the dashboard source" \
     "$resolver_root/_alt/$shell/fastfetch" "$(terminal_source fastfetch "$shell")"
   assert_eq "resolver: $shell dashboard renders under main" \
@@ -497,11 +497,11 @@ for id in $(terminal_variant_list); do
 done
 out=$(preview_out --variant alt-v2 xenon)
 assert_shows "preview: --variant alt-v2 resolves to main" "· main ·" "$out"
-out=$(preview_out --variant main cykler)
-if printf '%s\n' "$out" | grep -q '󰙴.*cykler ·'; then
-    ok "preview: cykler dashboard renders with its own identity"
+out=$(preview_out --variant main novae)
+if printf '%s\n' "$out" | grep -q '󰙴.*novae ·'; then
+    ok "preview: novae dashboard renders with its own identity"
 else
-    bad "preview: cykler dashboard lost its render identity: $out"
+    bad "preview: novae dashboard lost its render identity: $out"
 fi
 
 # ── Verdict ────────────────────────────────────────────────────────────────────

@@ -162,27 +162,50 @@ if file_exists(managed) then require("shells." .. shell .. ".hyprmod") end
 
 -- ── plugin env ──
 
--- caelestia and cykler run the same Quickshell config name but each needs its
+-- caelestia and novae run the same Quickshell config name but each needs its
 -- own Caelestia plugin; every other shell wants the session default, which is
 -- the fork's pair (dotfiles/environment.d/50-caelestia-qml.conf). A reload
 -- never unsets an env keyword, so without this the previous shell's path would
--- leak into the next one — cykler's prefix into dms, say, would drop the fork's
+-- leak into the next one — novae's prefix into dms, say, would drop the fork's
 -- M3Shapes from the import path. Re-assert the active shell's pair on every
 -- load, after the shell config, so it wins over a stale value.
+-- novae also carries its own caelestia CLI (prefix/bin) and lib manifests
+-- (prefix/share); they must win while novae is active and be removed again on a
+-- switch to the fork, whose Python CLI still lives in /usr/bin.
 -- Paths must match variant_env() in scripts/lib/shell-common.sh.
+local NOVAE_BIN = home .. "/.local/share/novae/prefix/bin"
+local NOVAE_DATA = home .. "/.local/share/novae/prefix/share"
 local PLUGIN_ENV = {
     caelestia = {
         qml = home .. "/.local/lib/qt6/qml",
         lib = home .. "/.local/lib/caelestia",
     },
-    cykler = {
-        qml = home .. "/.local/share/cykler-caelestia/prefix/lib/qt6/qml",
-        lib = home .. "/.local/share/cykler-caelestia/prefix/lib/caelestia",
+    novae = {
+        qml = home .. "/.local/share/novae/prefix/lib/qt6/qml",
+        lib = home .. "/.local/share/novae/prefix/lib/caelestia",
+        bin = NOVAE_BIN,
+        data = NOVAE_DATA,
     },
 }
 local plugin_env = PLUGIN_ENV[shell] or PLUGIN_ENV.caelestia
 hl.env("QML2_IMPORT_PATH", plugin_env.qml)
 hl.env("CAELESTIA_LIB_DIR", plugin_env.lib)
+
+local function without_entry(list, entry)
+    local kept = {}
+    for item in string.gmatch(list or "", "[^:]+") do
+        if item ~= entry then kept[#kept + 1] = item end
+    end
+    return table.concat(kept, ":")
+end
+local path_env = without_entry(os.getenv("PATH") or "/usr/local/bin:/usr/bin:/bin", NOVAE_BIN)
+local data_env = without_entry(os.getenv("XDG_DATA_DIRS") or "/usr/local/share:/usr/share", NOVAE_DATA)
+if plugin_env.bin then
+    path_env = plugin_env.bin .. ":" .. path_env
+    data_env = plugin_env.data .. ":" .. data_env
+end
+hl.env("PATH", path_env)
+hl.env("XDG_DATA_DIRS", data_env)
 
 -- ── boot into a chosen shell ──
 

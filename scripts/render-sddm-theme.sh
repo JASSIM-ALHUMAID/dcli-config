@@ -56,13 +56,14 @@ SHELL_RE='^[a-z0-9][a-z0-9-]*$'
 # Colours come from lib/palette.sh (live file, fixed palette, matugen, default).
 LOOK_TABLE=(
     "caelestia|locklike|Rubik|20|30"
-    # cykler does not ship the fork's templates/, so it never rewrites
+    # novae does not ship the fork's templates/, so it never rewrites
     # state/caelestia/theme/sddm-theme.conf — `locklike` would show the fork's
-    # last render. `card` renders from cykler's own palette instead.
-    "cykler|card|Rubik|20|28"
+    # last render. `card` renders from novae's own palette instead.
+    "novae|card|Rubik|20|28"
     "ambxst|card|Roboto Condensed|16|28"
     "dms|card|Google Sans Flex|20|28"
     "noctalia|minimal|Sans Serif|12|20"
+    "serpantinum|card|Google Sans Flex|18|28"
     "end4|card|Google Sans Flex|17|30"
     "end4pc|minimal|Google Sans Flex|17|30"
     "omarchy|terminal|JetBrainsMono Nerd Font|0|0"

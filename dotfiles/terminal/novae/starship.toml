@@ -1,11 +1,11 @@
-# cykler — the notch: a stepped identity block that opens on a diagonal, then
+# novae — the notch: a stepped identity block that opens on a diagonal, then
 # melts into the path. Layout: line 1 = identity · path · git ····· duration ·
 # time; line 2 = the prompt character. Right-hand edges stay open on purpose: a
 # frame whose right side depends on variable-width modules misaligns.
 add_newline = true
 command_timeout = 300
 format = """
-[](fg:{{primary}})[ ⌁ cykler ](bg:{{primary}} fg:{{onPrimary}})[](fg:{{primary}} bg:{{surfaceVariant}})$directory[](fg:{{surfaceVariant}})$git_branch$git_status$fill$cmd_duration$time
+[](fg:{{primary}})[ ⌁ novae ](bg:{{primary}} fg:{{onPrimary}})[](fg:{{primary}} bg:{{surfaceVariant}})$directory[](fg:{{surfaceVariant}})$git_branch$git_status$fill$cmd_duration$time
 $character """
 
 [fill]

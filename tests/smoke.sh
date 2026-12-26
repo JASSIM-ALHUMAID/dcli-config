@@ -138,16 +138,16 @@ expect_current_shell "comments-only file" \
 # nothing active" "none"
 expect_current_shell "missing file" MISSING "none"
 
-# ── lib: caelestia / cykler variant swap ────────────────────────────────────
+# ── lib: caelestia / novae variant swap ────────────────────────────────────
 # Both run as the Quickshell config "caelestia", so the identity is swapped, not
 # duplicated. Fixture HOME: nothing real is touched.
 vfx="$fixture_home/variant"
 fork_qml="$vfx/.local/share/caelestia-fork/quickshell/caelestia"
 fork_conf="$vfx/Projects/shell/real/caelestia-configs"
-cykler_qml="$vfx/.local/share/cykler-caelestia/prefix/etc/xdg/quickshell/caelestia"
-cykler_conf="$vfx/.local/share/cykler-caelestia/config"
-mkdir -p "$fork_conf" "$cykler_qml" "$cykler_conf" "$vfx/.config/quickshell/caelestia"
-: >"$cykler_qml/shell.qml"
+novae_qml="$vfx/.local/share/novae/prefix/etc/xdg/quickshell/caelestia"
+novae_conf="$vfx/.local/share/novae/config"
+mkdir -p "$fork_conf" "$novae_qml" "$novae_conf" "$vfx/.config/quickshell/caelestia"
+: >"$novae_qml/shell.qml"
 echo fork-install >"$vfx/.config/quickshell/caelestia/marker"
 
 # Every call re-sources the library so the path variables resolve off $vfx.
@@ -168,12 +168,12 @@ else
     bad "variant: caelestia did not park/link the fork pair"
 fi
 
-if variant_run cykler &&
-    [ "$(variant_link)" = "$cykler_qml" ] &&
-    [ "$(variant_conf)" = "$cykler_conf" ]; then
-    ok "variant: cykler retargets both links at its prefix and config dir"
+if variant_run novae &&
+    [ "$(variant_link)" = "$novae_qml" ] &&
+    [ "$(variant_conf)" = "$novae_conf" ]; then
+    ok "variant: novae retargets both links at its prefix and config dir"
 else
-    bad "variant: cykler did not retarget the pair"
+    bad "variant: novae did not retarget the pair"
 fi
 
 before="$(variant_link)|$(variant_conf)"
@@ -188,19 +188,19 @@ fi
 rm "$vfx/.config/quickshell/caelestia"
 mkdir -p "$vfx/.config/quickshell/caelestia"
 echo reinstalled >"$vfx/.config/quickshell/caelestia/marker"
-if variant_run cykler &&
+if variant_run novae &&
     grep -qx reinstalled "$fork_qml/marker" &&
     compgen -G "$fork_qml.bak-*" >/dev/null &&
-    [ "$(variant_link)" = "$cykler_qml" ]; then
+    [ "$(variant_link)" = "$novae_qml" ]; then
     ok "variant: a real directory at the QML link is re-parked, not deleted"
 else
     bad "variant: real QML directory was not re-parked"
 fi
 
 got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
-    variant_targets cykler; variant_env cykler; variant_targets dms || echo no' _ "$REPO_DIR")
-if [ "$(sed -n 1p <<<"$got")" = "$cykler_qml|$cykler_conf" ] &&
-    [ "$(sed -n 2p <<<"$got")" = "$vfx/.local/share/cykler-caelestia/prefix/lib/qt6/qml $vfx/.local/share/cykler-caelestia/prefix/lib/caelestia" ] &&
+    variant_targets novae; variant_env novae; variant_targets dms || echo no' _ "$REPO_DIR")
+if [ "$(sed -n 1p <<<"$got")" = "$novae_qml|$novae_conf" ] &&
+    [ "$(sed -n 2p <<<"$got")" = "$vfx/.local/share/novae/prefix/lib/qt6/qml $vfx/.local/share/novae/prefix/lib/caelestia" ] &&
     [ "$(sed -n 3p <<<"$got")" = no ]; then
     ok "variant: targets and plugin env resolve per variant, others return 1"
 else
@@ -213,8 +213,8 @@ fi
 rm "$vfx/.config/caelestia"
 mkdir -p "$vfx/.config/caelestia"
 echo stale-settings >"$vfx/.config/caelestia/shell.json"
-if variant_run cykler &&
-    [ "$(variant_conf)" = "$cykler_conf" ] &&
+if variant_run novae &&
+    [ "$(variant_conf)" = "$novae_conf" ] &&
     compgen -G "$vfx/.config/caelestia.bak-*" >/dev/null &&
     grep -rqx stale-settings "$vfx/.config/caelestia.bak-"*; then
     ok "variant: a real directory at the config link is backed up, not adopted"
@@ -223,12 +223,12 @@ else
 fi
 
 # A switch to a variant whose dirs are gone must be refused BEFORE the teardown.
-rm -rf "$vfx/.local/share/cykler-caelestia/prefix"
+rm -rf "$vfx/.local/share/novae/prefix"
 got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
-    variant_installed cykler || echo cykler-missing
+    variant_installed novae || echo novae-missing
     variant_installed caelestia && echo fork-ok
     variant_installed dms && echo other-ok' _ "$REPO_DIR")
-if [ "$(sed -n 1p <<<"$got")" = cykler-missing ] &&
+if [ "$(sed -n 1p <<<"$got")" = novae-missing ] &&
     [ "$(sed -n 2p <<<"$got")" = fork-ok ] &&
     [ "$(sed -n 3p <<<"$got")" = other-ok ]; then
     ok "variant: variant_installed reports a missing variant, others pass"
@@ -236,24 +236,29 @@ else
     bad "variant: variant_installed wrong: $got"
 fi
 
-# cykler's plugin is part of "installed": a QML tree without lib/qt6/qml/Caelestia
-# would start and die with "not a type" after the switch had already killed caelestia.
-mkdir -p "$vfx/.local/share/cykler-caelestia/prefix/etc/xdg/quickshell/caelestia" \
-    "$vfx/.local/share/cykler-caelestia/prefix/lib/qt6/qml"
+# novae's plugin, lib and CLI are part of "installed": a QML tree without
+# lib/qt6/qml/Caelestia would start and die with "not a type" after the switch had
+# already killed caelestia.
+mkdir -p "$vfx/.local/share/novae/prefix/etc/xdg/quickshell/caelestia" \
+    "$vfx/.local/share/novae/prefix/lib/qt6/qml" \
+    "$vfx/.local/share/novae/prefix/bin"
+: >"$vfx/.local/share/novae/prefix/lib/libcaelestia.so.1"
+printf '#!/bin/sh\n' >"$vfx/.local/share/novae/prefix/bin/caelestia"
+chmod +x "$vfx/.local/share/novae/prefix/bin/caelestia"
 got=$(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
-    variant_installed cykler || echo no-plugin
-    mkdir -p "$CYKLER_PREFIX/lib/qt6/qml/Caelestia"
-    variant_installed cykler && echo installed' _ "$REPO_DIR")
+    variant_installed novae || echo no-plugin
+    mkdir -p "$NOVAE_PREFIX/lib/qt6/qml/Caelestia"
+    variant_installed novae && echo installed' _ "$REPO_DIR")
 if [ "$(sed -n 1p <<<"$got")" = no-plugin ] &&
     [ "$(sed -n 2p <<<"$got")" = installed ]; then
-    ok "variant: cykler counts as installed only with its plugin built"
+    ok "variant: novae counts as installed only with its plugin built"
 else
-    bad "variant: plugin-less cykler install was accepted: $got"
+    bad "variant: plugin-less novae install was accepted: $got"
 fi
 
 # Pre-migration machine: the fork's QML is still a real directory at the link, the
 # parked copy does not exist yet. That IS an installed fork — otherwise every
-# switch to caelestia is refused until setup-cykler.sh has run once.
+# switch to caelestia is refused until setup-novae.sh has run once.
 pre="$fixture_home/pre-migration"
 mkdir -p "$pre/.config/quickshell/caelestia" "$pre/Projects/shell/real/caelestia-configs"
 echo live-fork >"$pre/.config/quickshell/caelestia/shell.qml"
@@ -264,7 +269,7 @@ else
 fi
 
 # ── registry: the shell list is a data file ────────────────────────────────
-EXPECTED_SHELLS="caelestia cykler ambxst dms noctalia end4 end4pc omarchy xenon glyph ryoku nyx"
+EXPECTED_SHELLS="caelestia novae ambxst dms noctalia end4 end4pc omarchy xenon glyph ryoku nyx serpantinum"
 got=$(bash -c '. "'"$REPO_DIR"'/scripts/lib/shell-common.sh" && echo "${KNOWN[*]}"')
 if [ "$got" = "$EXPECTED_SHELLS" ]; then
     ok "registry: parses to 12 names in order"
@@ -365,12 +370,12 @@ done
 
 # The two caelestia variants must never load each other's plugin: the fork's
 # ~/.local/lib/qt6/qml holds its own Caelestia and M3Shapes, which shadow the
-# packaged ones cykler needs. The 0/1 argument is the inherit flag.
+# packaged ones novae needs. The 0/1 argument is the inherit flag.
 if grep -qx 'launch_caelestia() { launch_caelestia_variant caelestia 1; }' "$SWITCH" &&
-    grep -qx 'launch_cykler() { launch_caelestia_variant cykler 0; }' "$SWITCH"; then
-    ok "lifecycle: cykler launches without inheriting the fork's plugin path"
+    grep -qx 'launch_novae() { launch_caelestia_variant novae 0; }' "$SWITCH"; then
+    ok "lifecycle: novae launches without inheriting the fork's plugin path"
 else
-    bad "lifecycle: cykler/caelestia launch inherit flags drifted"
+    bad "lifecycle: novae/caelestia launch inherit flags drifted"
 fi
 
 # --dry-run must not touch anything: fixture HOME with every shell config
@@ -401,7 +406,7 @@ else
     bad "doctor.sh missing, not executable, or --versions broken"
 fi
 
-# ── drift: the variant gate and the cykler updater keep their order ─────────
+# ── drift: the variant gate and the novae updater keep their order ─────────
 # "is the incoming variant installed?" must run ABOVE the teardown — otherwise a
 # variant with no build kills the running shell and leaves the session with none.
 guard_line=$(grep -n 'variant_installed "\$SHELL_NAME"' "$SWITCH" | head -1 | cut -d: -f1)
@@ -412,16 +417,16 @@ else
     bad "drift: the not-installed refusal is missing or sits after kill_all_shells"
 fi
 
-UPDATE_CYKLER="$REPO_DIR/scripts/update-cykler.sh"
-upd_stop=$(grep -n 'qs -c caelestia kill' "$UPDATE_CYKLER" | head -1 | cut -d: -f1)
-upd_verify=$(grep -n 'pgrep -A -f "qs -c caelestia"' "$UPDATE_CYKLER" | tail -1 | cut -d: -f1)
-upd_install=$(grep -n 'setup-cykler.sh" || exit' "$UPDATE_CYKLER" | head -1 | cut -d: -f1)
+UPDATE_NOVAE="$REPO_DIR/scripts/update-novae.sh"
+upd_stop=$(grep -n 'qs -c caelestia kill' "$UPDATE_NOVAE" | head -1 | cut -d: -f1)
+upd_verify=$(grep -n 'pgrep -A -f "qs -c caelestia"' "$UPDATE_NOVAE" | tail -1 | cut -d: -f1)
+upd_install=$(grep -n 'setup-novae.sh" || exit' "$UPDATE_NOVAE" | head -1 | cut -d: -f1)
 if [ -n "$upd_stop" ] && [ -n "$upd_verify" ] && [ -n "$upd_install" ] &&
     [ "$upd_stop" -lt "$upd_verify" ] && [ "$upd_verify" -lt "$upd_install" ] &&
-    grep -q 'command -v qs' "$UPDATE_CYKLER"; then
-    ok "drift: update-cykler stops and confirms the shell is gone before installing"
+    grep -q 'command -v qs' "$UPDATE_NOVAE"; then
+    ok "drift: update-novae stops and confirms the shell is gone before installing"
 else
-    bad "drift: update-cykler can install over a live shell"
+    bad "drift: update-novae can install over a live shell"
 fi
 
 # setup-caelestia compares against the variant paths, which live in shell-common.
@@ -431,15 +436,15 @@ else
     bad "drift: setup-caelestia would expand an unbound CAELESTIA_FORK_QML"
 fi
 
-# setup-cykler seeds hypr-user.lua's plugin env through hl.env. The table form
+# setup-novae seeds hypr-user.lua's plugin env through hl.env. The table form
 # inside hl.config is silently ignored, which is what killed every
-# Hyprland-spawned cykler launch with "ScrollGain is not a type".
-SETUP_CYKLER="$REPO_DIR/scripts/setup-cykler.sh"
-if grep -qF 'hl.env("QML2_IMPORT_PATH", "$PREFIX/lib/qt6/qml")' "$SETUP_CYKLER" &&
-    grep -qF 'rewrite_env_block "$CONF_DIR/hypr-user.lua"' "$SETUP_CYKLER"; then
-    ok "drift: setup-cykler seeds the plugin env through hl.env"
+# Hyprland-spawned novae launch with "ScrollGain is not a type".
+SETUP_NOVAE="$REPO_DIR/scripts/setup-novae.sh"
+if grep -qF 'hl.env("QML2_IMPORT_PATH", "$PREFIX/lib/qt6/qml")' "$SETUP_NOVAE" &&
+    grep -qF 'rewrite_env_block "$CONF_DIR/hypr-user.lua"' "$SETUP_NOVAE"; then
+    ok "drift: setup-novae seeds the plugin env through hl.env"
 else
-    bad "drift: setup-cykler would seed the ignored hl.config env table"
+    bad "drift: setup-novae would seed the ignored hl.config env table"
 fi
 
 # The Hyprland entry re-asserts the active variant's plugin env on every load:
@@ -452,7 +457,7 @@ while read -r qml lib; do
     grep -qF "home .. \"${qml#"$vfx"}\"" "$HYPR_ENTRY" || entry_env_ok=0
     grep -qF "home .. \"${lib#"$vfx"}\"" "$HYPR_ENTRY" || entry_env_ok=0
 done < <(HOME="$vfx" bash -c '. "$1/scripts/lib/shell-common.sh"
-    variant_env caelestia; variant_env cykler' _ "$REPO_DIR")
+    variant_env caelestia; variant_env novae' _ "$REPO_DIR")
 if [ "$entry_env_ok" = 1 ]; then
     ok "drift: hyprland.lua re-asserts the variant plugin env"
 else
@@ -461,7 +466,7 @@ fi
 
 # fish is dcli's, and shell-agnostic. It used to source the active shell's
 # ~/.config/caelestia/user-config.fish — a dir swapped between caelestia and
-# cykler — so under cykler (whose copy has no user-config.fish) `op`, `ee`,
+# novae — so under novae (whose copy has no user-config.fish) `op`, `ee`,
 # `vv` and the fnm hook silently vanished. Keep the personal set in the repo.
 FISH_CONFIG="$REPO_DIR/dotfiles/fish/config.fish"
 if grep -qE '^[[:space:]]*source .*user-config\.fish' "$FISH_CONFIG"; then
@@ -1051,13 +1056,13 @@ if [ -z "$terminal_main_missing" ]; then
 else
     bad "terminal: no main source for:$terminal_main_missing"
 fi
-# Pixel keeps main's modules with a pixel logo. Caelestia and cykler are the
+# Pixel keeps main's modules with a pixel logo. Caelestia and novae are the
 # exception: their main is the _alt dashboard, while their pixel greetings
 # intentionally keep the older aurora/notch pixel art, so they cannot match.
 terminal_pixel_drift=""
 for name in "${registry_shells[@]}"; do
     case "$name" in
-        caelestia | cykler) continue ;;
+        caelestia | novae) continue ;;
     esac
     main_dir="$REPO_DIR/dotfiles/terminal/$name/fastfetch"
     pixel_dir="$REPO_DIR/dotfiles/terminal/_pixel/$name/fastfetch"
@@ -1071,9 +1076,9 @@ for name in "${registry_shells[@]}"; do
     fi
 done
 if [ -z "$terminal_pixel_drift" ]; then
-    ok "terminal: every pixel greeting matches main apart from its pixel logo (caelestia/cykler exempt: main is the alt dashboard)"
+    ok "terminal: every pixel greeting matches main apart from its pixel logo (caelestia/novae exempt: main is the alt dashboard)"
 else
-    bad "terminal: pixel out of step with main:$terminal_pixel_drift (caelestia/cykler exempt: main is the alt dashboard)"
+    bad "terminal: pixel out of step with main:$terminal_pixel_drift (caelestia/novae exempt: main is the alt dashboard)"
 fi
 # fish_greeting treats a caelestia config with `"logo": null` as upstream and
 # prints its own banner first; the main cover must not match that probe.
@@ -1100,7 +1105,7 @@ t_render_all=$(HOME="$t_home" TERMINAL_STATE_DIR="$t_state" bash -c '
         shell=${rel%%/*}
         case "$shell" in _alt|_pixel|_legacy) shell=${rel#*/}; shell=${shell%%/*} ;; _themes) shell=xenon ;; esac
         terminal_render "$shell" "$src" 2>/dev/null || { echo "render:$rel"; continue; }
-        # The alt dashboard serves caelestia and cykler; the shell hint keeps
+        # The alt dashboard serves caelestia and novae; the shell hint keeps
         # its render under main/<shell> rather than alt/<shell>.
         out=$(terminal_rendered_path "$src" "$shell")
         grep -rIq "{{" "$out" && echo "unfilled:$rel"

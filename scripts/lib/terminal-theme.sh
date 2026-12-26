@@ -41,7 +41,7 @@ FASTFETCH_LINK="$HOME/.config/fastfetch"
 # end4pc has no starship of its own; it is a remix of end4, which does.
 declare -A UPSTREAM_STARSHIP=(
   [caelestia]="$HOME/.local/share/caelestia/starship.toml"
-  [cykler]="$HOME/.local/share/caelestia/starship.toml"
+  [novae]="$HOME/.local/share/caelestia/starship.toml"
   [end4]="$HOME/.local/share/dots-hyprland/dots/.config/starship.toml"
   [end4pc]="$HOME/.local/share/dots-hyprland/dots/.config/starship.toml"
   [omarchy]="$HOME/.local/share/omarchy/config/starship.toml"
@@ -50,10 +50,11 @@ declare -A UPSTREAM_STARSHIP=(
 )
 declare -A UPSTREAM_FASTFETCH=(
   [caelestia]="$HOME/.local/share/caelestia/fastfetch"
-  [cykler]="$HOME/.local/share/caelestia/fastfetch"
+  [novae]="$HOME/.local/share/caelestia/fastfetch"
   [omarchy]="$HOME/.local/share/omarchy/etc/fastfetch"
   [glyph]="$HOME/.local/share/glyph-rice/config/quickshell/glyph/term/fastfetch"
   [ryoku]="$HOME/.local/share/ryoku-shell/ryoku/apps/fastfetch"
+  [serpantinum]="$HOME/.local/share/serpantinum/config/fastfetch"
 )
 
 # Files an upstream fastfetch config references but its checkout keeps elsewhere
@@ -190,7 +191,7 @@ terminal_is_template() { case "$1" in "$TERMINAL_DOTFILES_DIR"/*) return 0 ;; *)
 
 # terminal_rendered_path <template path> [shell]: its rendered twin. The table
 # owns the render identity, so a source living in _alt that renders as main
-# (caelestia and cykler share one dashboard template) lands under
+# (caelestia and novae share one dashboard template) lands under
 # main/<shell>/, not alt/<shell>/. Callers that know the shell pass it in: the
 # shared source path alone cannot say which shell's palette it wears.
 terminal_rendered_path() {
@@ -291,7 +292,7 @@ terminal_render_palette() {
 # {{live}} dir) into its rendered twin. The optional third argument is where a
 # --refresh must write to refresh a worn link in place (e.g. a legacy prefix);
 # otherwise the template's current render identity is used. Skipped when the
-# palette, the shell name (one dashboard serves caelestia and cykler) and the
+# palette, the shell name (one dashboard serves caelestia and novae) and the
 # template are unchanged since the last render (a cheap signature),
 # so --refresh can run on every terminal start. Atomic: a reader never sees a
 # half-written config, and an unfilled {{token}} fails the render instead of
@@ -299,7 +300,7 @@ terminal_render_palette() {
 terminal_render() {
   local shell="$1" src="$2" out="${3:-}" palette sig tmp k v hex f live="" live_escaped
   local -a sed_args=()
-  # One template serves caelestia and cykler; the rendered text names its shell.
+  # One template serves caelestia and novae; the rendered text names its shell.
   sed_args+=(-e "s/{{shell}}/$shell/g")
   [ -n "$out" ] || out=$(terminal_rendered_path "$src" "$shell")
   palette=$(palette_for "$shell" "$(shell_wallpaper "$shell")")
@@ -310,7 +311,7 @@ terminal_render() {
       ;;
   esac
   # The shell is part of the signature too: the shared dashboard renders a
-  # different signature line for caelestia than for cykler.
+  # different signature line for caelestia than for novae.
   sig=$( { echo "$palette"; echo "shell=$shell"; [ -z "$live" ] || echo "live=$live"; find "$src" -type f -exec cat {} +; } | sha256sum | cut -c1-32)
   if [ -e "$out" ] && [ "$(cat "$out.sig" 2>/dev/null)" = "$sig" ]; then
     terminal_keep_palette "$out" "$palette"
