@@ -6,9 +6,8 @@
 #   name    switch-shell.sh / edit-hypr.sh argument and the active.conf value
 #   config  the shell's Hyprland Lua config; "~/" = $HOME, otherwise relative
 #           to ~/.config/hypr
-#   icon    file under dotfiles/fuzzel/shell-icons (omarchy is a .png on
-#           purpose: upstream's only SVG is a wide black wordmark, unusable at
-#           icon size on a dark picker)
+#   icon    file under dotfiles/fuzzel/shell-icons (omarchy and novae are
+#           .png: upstream ships no usable SVG mark)
 #   blurb   picker label suffix
 #
 # Adding a shell here is necessary but not sufficient — see the "New shell"
@@ -17,7 +16,7 @@ caelestia|~/.local/share/caelestia/hypr/hyprland.lua|caelestia.svg|Material You,
 # novae is the same Quickshell config name as caelestia (see the variant swap in
 # scripts/lib/shell-common.sh), so it shares caelestia's Hyprland config; only
 # one of the two is installed at a time.
-novae|~/.local/share/caelestia/hypr/hyprland.lua|novae.svg|caelestia's sibling fork, extras built in
+novae|~/.local/share/caelestia/hypr/hyprland.lua|novae.png|caelestia's sibling fork, extras built in
 ambxst|~/.local/share/ambxst/hyprland.lua|ambxst.svg|Astal-built command deck
 dms|shells/dms/hyprland.lua|dms.svg|Dux Shell · the Dank lineage, reborn
 noctalia|shells/noctalia/hyprland.lua|noctalia.svg|A quiet night sky · native, Qt-free

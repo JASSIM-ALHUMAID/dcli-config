@@ -175,5 +175,11 @@ novae's `<prefix>/bin/caelestia` alike.
   640 px `logo.png`, so the greeting uses the same high-resolution kitty logo as
   every other main shell, while the render identity stays under `main/<shell>/`.
   `--alt` is a harmless no-op on the pair. Its pixel greeting lives in
-  `_pixel/novae/` (the old notch art); `alt-v2` / `alt-v3` survive only as
-  aliases for `main` / `pixel` in `scripts/lib/terminal-variants.sh`.
+  `_pixel/novae/` (the half-block rendering of the upstream mark); `alt-v2` /
+  `alt-v3` survive only as aliases for `main` / `pixel` in
+  `scripts/lib/terminal-variants.sh`.
+
+The picker icon (`dotfiles/fuzzel/shell-icons/novae.png`) and both terminal
+`logo.png` files come from upstream's `assets/logo.png` (the post-v1.0.0 Novae
+mark, 8d3f58be); the terminal copy is cropped, scaled to 640 px and centred on
+transparency like the other shells' logos.

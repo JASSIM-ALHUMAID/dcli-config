@@ -1057,8 +1057,8 @@ else
     bad "terminal: no main source for:$terminal_main_missing"
 fi
 # Pixel keeps main's modules with a pixel logo. Caelestia and novae are the
-# exception: their main is the _alt dashboard, while their pixel greetings
-# intentionally keep the older aurora/notch pixel art, so they cannot match.
+# exception: their main is the _alt dashboard, while their pixel greetings keep
+# the notch layout, so they cannot match.
 terminal_pixel_drift=""
 for name in "${registry_shells[@]}"; do
     case "$name" in

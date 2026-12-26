@@ -290,8 +290,9 @@ sufficient. Work through all of these:
     640 px `logo.png` beside `config.jsonc` (fastfetch `kitty` type, so it also works over ssh);
     `dotfiles/terminal/_pixel/<name>/fastfetch/` repeats the greeting with a half-block
     `logo.txt` (made by `scripts/make-terminal-logo.py`, Pillow, authoring time only); smoke
-    fails if the two greetings drift apart, except for caelestia/novae, whose pixel art
-    intentionally keeps the old aurora / notch look. Bars use only
+    fails if the two greetings drift apart, except for caelestia/novae, whose main
+    is the dashboard while their pixel greeting keeps the notch layout (and
+    caelestia's aurora tank pixel art). Bars use only
     `● ○ ■ □ ◆ ◇ ▪ ▫ ▬ ▭ ━ ╌ ·`, since `█ ▒ ░ ▰ ▱` render badly. Screenshot a layout only
     after the window has settled: a tiling WM resizes a fresh terminal, and a logo measured
     before that tears. To review a layer without moving either link, run
