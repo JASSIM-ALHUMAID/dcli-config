@@ -18,7 +18,7 @@ Only one of the two can be installed at a time. This repo therefore keeps one
 |---|---|
 | Module | `modules/shell-novae.yaml` |
 | Packages | declared in the module (build deps, `qt6-m3shapes-git`, fonts, the feature groups the shell expects; ftxui is built into the user prefix) |
-| Launch | `caelestia shell -d` — novae's own CLI from `<prefix>/bin`, Quickshell config `caelestia` |
+| Launch | `caelestia shell start -d` — novae's own CLI from `<prefix>/bin`, Quickshell config `caelestia` |
 | Setup hook | `scripts/setup-novae.sh` |
 | Update | `scripts/update-novae.sh` (or `scripts/update-shells.sh novae`) |
 

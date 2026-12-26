@@ -9,7 +9,7 @@ a shell.
 | Shell | Launch | Notes |
 |---|---|---|
 | [caelestia](caelestia.md) | `caelestia shell -d` | Custom fork, built from source. The most involved one. |
-| [novae](novae.md) | `caelestia shell -d` | Sibling fork of caelestia-dots/shell (formerly cykler); same config name, swapped by `switch-shell.sh`. User-level build of shell + lib + C++ CLI. |
+| [novae](novae.md) | `caelestia shell start -d` | Sibling fork of caelestia-dots/shell (formerly cykler); same config name, swapped by `switch-shell.sh`. User-level build of shell + lib + C++ CLI. |
 | [ambxst](ambxst.md) | `ambxst` | Custom fork, own installer. |
 | [dms](dms.md) | `dms run` | Packaged (`dux-shell`), no fork. Lowest maintenance. |
 | [noctalia](noctalia.md) | `noctalia` | v5 — native C++, **no Quickshell**. Packaged. |

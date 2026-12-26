@@ -60,7 +60,7 @@ Verify any shell's Hyprland config without switching to it:
 | Shell | Launch | Hyprland config | Its own config | Source |
 |---|---|---|---|---|
 | **caelestia** | `caelestia shell -d` (`qs -c caelestia`) | `~/.local/share/caelestia/hypr/hyprland.lua`, overridden by `~/.config/caelestia/hypr-vars.lua` and `hypr-user.lua` | `~/.config/caelestia` | fork `JASSIM-ALHUMAID/my-caelestia` (`my-caelestia`), upstream `caelestia-dots/shell` |
-| **novae** | `caelestia shell -d` (same config name, own C++ CLI) | caelestia's `~/.local/share/caelestia/hypr/hyprland.lua` | `~/.config/caelestia` (swapped with caelestia's) | `novae-dots/shell` branch `main`, tracked directly; builds `novae-dots/lib` and `novae-dots/cli` too |
+| **novae** | `caelestia shell start -d` (same config name, own C++ CLI) | caelestia's `~/.local/share/caelestia/hypr/hyprland.lua` | `~/.config/caelestia` (swapped with caelestia's) | `novae-dots/shell` branch `main`, tracked directly; builds `novae-dots/lib` and `novae-dots/cli` too |
 | **ambxst** | `ambxst` | `~/.local/share/ambxst/hyprland.lua` + `shells/ambxst/overrides.lua` | `~/.config/ambxst` | fork `JASSIM-ALHUMAID/my-Ambxst` (`my-ambxst`), upstream `Axenide/Ambxst` |
 | **dms** | `dms run` | `shells/dms/hyprland.lua` (standalone) | `~/.config/DankMaterialShell` | package `dux-shell` |
 | **noctalia** | `noctalia` | `shells/noctalia/hyprland.lua` (standalone) | `~/.config/noctalia` | package `noctalia` (`extra`) |

@@ -344,10 +344,13 @@ launch_caelestia_variant() {
   read -r qml lib <<<"$(variant_env "$1")"
   [ "$2" = 1 ] && qml="$qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
   if [ "$1" = novae ]; then
+    # The v1 C++ CLI uses `shell start -d`; the fork's Python CLI still takes
+    # the bare `shell -d`. Getting this wrong prints a usage error and leaves
+    # the session with no shell after a switch.
     PATH="$NOVAE_PREFIX/bin:$PATH" \
       XDG_DATA_DIRS="$NOVAE_PREFIX/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
       QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" \
-      caelestia shell -d &
+      caelestia shell start -d &
   else
     QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" caelestia shell -d &
   fi

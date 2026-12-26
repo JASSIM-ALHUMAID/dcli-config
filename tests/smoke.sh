@@ -378,6 +378,15 @@ else
     bad "lifecycle: novae/caelestia launch inherit flags drifted"
 fi
 
+# The v1 C++ CLI owns `shell start -d`; the fork's Python CLI still takes
+# `shell -d`. Using the old form under novae prints usage and starts nothing.
+if grep -qF 'caelestia shell start -d &' "$SWITCH" &&
+    grep -qF 'caelestia shell -d &' "$SWITCH"; then
+    ok "lifecycle: novae launch uses the v1 CLI's shell start -d"
+else
+    bad "lifecycle: novae launch uses a CLI shell syntax the v1 CLI rejects"
+fi
+
 # --dry-run must not touch anything: fixture HOME with every shell config
 # present, a pre-existing active.conf, and an empty runtime dir (no lock file).
 dry_home="$fixture_home/dry"
