@@ -484,6 +484,44 @@ else
     bad "drift: hyprland.lua's plugin env drifted from variant_env()"
 fi
 
+# novae: Nexus writes default apps to shell.json and custom bindings to
+# hypr-vars.lua; upstream Hyprland never reads either in the form Nexus writes
+# them. The dcli overrides route app keybinds through launch-novae-app.sh and
+# bind customBinds/customGestures; keep all three pieces wired together.
+NOVAE_OVERRIDES="$REPO_DIR/dotfiles/hypr/shells/novae/overrides.lua"
+NOVAE_APP="$REPO_DIR/scripts/launch-novae-app.sh"
+if grep -qF 'launch-novae-app.sh' "$NOVAE_OVERRIDES" &&
+    grep -qF 'customBinds' "$NOVAE_OVERRIDES" &&
+    grep -qF 'customGestures' "$NOVAE_OVERRIDES"; then
+    ok "drift: novae overrides binds Nexus custom binds/gestures and app launcher"
+else
+    bad "drift: novae overrides no longer wires Nexus keybinds/default apps"
+fi
+
+if command -v jq >/dev/null 2>&1; then
+    novae_app_home=$(mktemp -d "$fixture_home/novae-app.XXXXXX")
+    mkdir -p "$novae_app_home/.local/share/novae/config" "$novae_app_home/bin"
+    printf '#!/bin/sh\necho "xdg-open $*"\n' >"$novae_app_home/bin/xdg-open"
+    chmod +x "$novae_app_home/bin/xdg-open"
+    printf '{"general":{"apps":{"terminal":["/bin/echo","NOVAE-APP-OK"],"launchPrefix":["/bin/echo","PREFIX"]}}}\n' \
+        >"$novae_app_home/.local/share/novae/config/shell.json"
+    got=$(HOME="$novae_app_home" "$NOVAE_APP" terminal)
+    if [ "$got" = "PREFIX /bin/echo NOVAE-APP-OK" ]; then
+        ok "novae-app: reads shell.json default app and launch prefix"
+    else
+        bad "novae-app: helper output was '$got'"
+    fi
+    printf '{"general":{"apps":{}}}\n' >"$novae_app_home/.local/share/novae/config/shell.json"
+    got=$(HOME="$novae_app_home" PATH="$novae_app_home/bin:$PATH" "$NOVAE_APP" browser)
+    if [ "$got" = "xdg-open about:blank" ]; then
+        ok "novae-app: empty browser falls back to xdg-open"
+    else
+        bad "novae-app: empty browser fallback was '$got'"
+    fi
+else
+    ok "novae-app: helper fixture skipped (jq missing)"
+fi
+
 # fish is dcli's, and shell-agnostic. It used to source the active shell's
 # ~/.config/caelestia/user-config.fish — a dir swapped between caelestia and
 # novae — so under novae (whose copy has no user-config.fish) `op`, `ee`,

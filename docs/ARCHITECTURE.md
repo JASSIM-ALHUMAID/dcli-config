@@ -47,8 +47,10 @@ install and switch them, and everything the shells have in common.
   [HYPRLAND-LUA.md](HYPRLAND-LUA.md) for the `require`/`dofile` and namespacing
   rules.
 - **`shells/<name>/overrides.lua`** customises a shell whose Hyprland config is
-  owned upstream (editing the upstream file would be lost on update). Only ambxst
-  uses it. caelestia's overrides live in its fork (`hypr-vars.lua`, `hypr-user.lua`).
+  owned upstream (editing the upstream file would be lost on update). ambxst and
+  novae use it (novae's wires Nexus default apps, customBinds and customGestures
+  into Hyprland). caelestia's overrides live in its fork (`hypr-vars.lua`,
+  `hypr-user.lua`).
   omarchy needs none: the file the entry point loads for it is already ours, a
   loader that runs omarchy's config and layers the house tweaks on top.
 - **omarchy has no `environment.d` file, deliberately.** `$OMARCHY_PATH` must not

@@ -38,6 +38,7 @@ Only one of the two can be installed at a time. This repo therefore keeps one
 | `~/.local/share/novae/config` | novae's **own** settings dir — what `~/.config/caelestia` points at while novae is active |
 | `~/.local/share/caelestia-fork/quickshell/caelestia` | The caelestia fork's QML — its permanent home after the one-time migration. The `~/.config` link decides which variant is active; do not delete this while caelestia is running |
 | `~/.local/share/caelestia/hypr/hyprland.lua` | Its Hyprland config — the shared caelestia one (the registry record points both shells here) |
+| `dotfiles/hypr/shells/novae/overrides.lua` | dcli override loaded after the upstream config: routes Nexus default-app keybinds through `scripts/launch-novae-app.sh` and binds Nexus `customBinds`/`customGestures` from `hypr-vars.lua` |
 
 The old `~/.local/share/cykler-caelestia` tree is migrated once by
 `setup-novae.sh` (`mv` to `~/.local/share/novae`) and its `hypr-user.lua` paths
@@ -111,13 +112,34 @@ sudo and no writes under `/usr` or `/etc`:
    `scripts/prune-install.sh` removes QML files later versions dropped (they
    would otherwise shadow the new modules).
 
-## Keybinds page
+## Nexus default apps and keybinds
 
-novae's Nexus → Keybinds page reads the defaults from
-`~/.config/hypr/variables.lua`. That file lives in the caelestia-dots clone, so
-`setup-novae.sh` links it through the `~/.config/hypr` symlink
-(`dotfiles/hypr/variables.lua`, gitignored). Without it the page shows
-"unavailable" rather than breaking.
+Nexus → Apps writes `general.apps.*` only to `shell.json`. The shell's own QML
+reads that live, but upstream `keybinds.lua` launches the separate
+`vars.terminal` / `vars.browser` / `vars.fileExplorer` / `vars.audioSettings`
+strings from `hypr-vars.lua`, so a pick there never reached `SUPER + T/W/E` or
+`CTRL + ALT + V`. `dotfiles/hypr/shells/novae/overrides.lua` rebinds those four
+shortcuts to `scripts/launch-novae-app.sh`, which reads `shell.json` at press
+time (including `launchPrefix`); a Nexus change therefore takes effect without
+a Hyprland reload. The keybind combos still come from `variables`, so rebinding
+them in Nexus is respected. Missing entries use the shell's own defaults
+(`foot`, `thunar`, `pwvucontrol`, `mpv`); an empty browser means the desktop
+default and falls through to `xdg-open about:blank`.
+
+Two consumers still do not read `shell.json`: novae's C++ CLI
+`caelestia app <name>` reads `~/.config/caelestia/config.json` (`apps.*`; absent
+here, so its built-in `foot`/`firefox`/`codium`/`thunar`/`pavucontrol` defaults
+apply), and desktop `xdg-open` uses `~/.config/mimeapps.list` (dcli's host
+`default_apps`). Keep those in `hosts/all-shells.yaml` / `xdg-mime`.
+
+Nexus → Keybinds reads defaults from `~/.config/hypr/variables.lua`. That file
+lives in the caelestia-dots clone, so `setup-novae.sh` links it through the
+`~/.config/hypr` symlink (`dotfiles/hypr/variables.lua`, gitignored). Without it
+the page shows "unavailable" rather than breaking. Rebinding a `kb*` variable
+works through upstream `hyprland.lua`'s merge and `keybinds.lua`; Nexus also
+writes `customBinds` and `customGestures` into `hypr-vars.lua`, which upstream
+consumes nowhere (the QML only displays them). `overrides.lua` registers both
+with Hyprland, unbinding before each bind so a custom bind wins on a clash.
 
 ## Update
 
@@ -154,7 +176,8 @@ novae's `<prefix>/bin/caelestia` alike.
 | A Hyprland-spawned `caelestia shell -d` dies with `ScrollGain is not a type` | The compositor's env still points at the other variant's plugin. `~/.config/hypr/hyprland.lua` re-asserts the active shell's pair on every load; check its block against `variant_env()` in `scripts/lib/shell-common.sh`. |
 | A launch dies with `Type ServiceLoader unavailable` / `Cannot load library … libcaelestia-servicesplugin.so` | A system soname bump orphaned a user-built link (sndio 1.10 → 1.11 broke the AUR `libcava`, 2026-11-23). `scripts/doctor.sh` ldd-checks both plugin trees; rebuild the owning package (`paru -S --rebuild libcava`). |
 | A launch dies with `libcaelestia.so.1: cannot open shared object file` | The plugin was rebuilt without the prefix rpath. `setup-novae.sh` passes `CMAKE_INSTALL_RPATH=<prefix>/lib`; do not reuse a build dir configured for a system prefix. |
-| A bind added in Nexus → Keybinds never fires | Nexus writes `customBinds` into `hypr-vars.lua`, and only its keybind viewer reads that table — nothing binds it. Put the bind in `hypr-user.lua` with `hl.bind(combo, hl.dsp...)`. |
+| Nexus default apps vs shortcuts / CLI / `xdg-open` | Nexus writes `shell.json`; dcli's `overrides.lua` + `launch-novae-app.sh` make `SUPER + T/W/E` and `CTRL + ALT + V` read it, but `caelestia app <name>` reads `config.json` and `xdg-open` reads `mimeapps.list` (dcli's host `default_apps`), so those can still show different apps. |
+| A bind added in Nexus → Keybinds never fires | Upstream `keybinds.lua`/`gestures.lua` never read `customBinds`/`customGestures` — only Nexus's viewer does. dcli's `dotfiles/hypr/shells/novae/overrides.lua` binds them; do not drop that override (or keep the bind in `hypr-user.lua` instead). |
 | First switch starts from defaults | novae's `shell.json` is fresh, so its wallpaper, bar layout and settings are its own defaults until configured. |
 | Shared state | `~/.local/state/caelestia` (palette, wallpaper path) is shared on purpose: dcli's GRUB, SDDM and terminal layers read it, and it reflects whichever shell last set a wallpaper. The two CLIs write the same `cli.json`/scheme paths under `~/.config/caelestia` and `~/.local/state/caelestia`, which the per-shell config swap keeps mostly apart. |
 | `caelestia-cli` is still installed | The AUR Python CLI belongs to the caelestia fork and stays on disk for it; novae must not accidentally run it. The variant `PATH` puts `<prefix>/bin` first and `hyprland.lua` strips it again on a switch to caelestia. Check `command -v caelestia` inside a shell to see which one a spawned process will use. |
