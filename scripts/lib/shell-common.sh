@@ -134,6 +134,24 @@ NOVAE_PREFIX="$HOME/.local/share/novae/prefix"
 NOVAE_QML="$NOVAE_PREFIX/etc/xdg/quickshell/caelestia"
 NOVAE_CONF="$HOME/.local/share/novae/config"
 
+# path_without_prefix <colon-list> <prefix> — drop entries equal to <prefix>
+# or below it. Used by switch-shell.sh so a terminal/session started under one
+# caelestia variant cannot leak its QML/CLI paths into the other.
+path_without_prefix() {
+    local rest="$1" prefix="$2" item out=""
+    while [ -n "$rest" ]; do
+        case "$rest" in
+        *:*) item=${rest%%:*}; rest=${rest#*:} ;;
+        *) item=$rest; rest="" ;;
+        esac
+        case "$item" in
+        "$prefix" | "$prefix"/*) continue ;;
+        esac
+        out="${out:+$out:}$item"
+    done
+    printf '%s\n' "$out"
+}
+
 # variant_targets <name> — "<qml dir>|<config dir>" for a shell that shares the
 # caelestia identity; returns 1 for every other shell.
 variant_targets() {

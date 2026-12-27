@@ -340,19 +340,31 @@ AMBXST_MONITOR_SETTLE_SECS=1
 # manifests. Only novae's launch prepends them; the fork keeps the system CLI.
 #   <name> <inherit QML2_IMPORT_PATH: 0|1>
 launch_caelestia_variant() {
-  local qml lib
+  local qml lib path data inherited_qml
   read -r qml lib <<<"$(variant_env "$1")"
-  [ "$2" = 1 ] && qml="$qml${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
+  # A terminal opened under the other variant carries its prefix in PATH,
+  # QML2_IMPORT_PATH and XDG_DATA_DIRS (hyprland.lua / launch_* set them).
+  # Strip novae's prefix before choosing the CLI/plugin, or launching the fork
+  # resolves `caelestia` to novae's v1 CLI and fails on `shell -d`.
+  path=$(path_without_prefix "${PATH:-}" "$NOVAE_PREFIX")
+  path=${path:-/usr/local/bin:/usr/bin:/bin}
+  data=$(path_without_prefix "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" "$NOVAE_PREFIX")
+  if [ "$2" = 1 ]; then
+    inherited_qml=$(path_without_prefix "${QML2_IMPORT_PATH:-}" "$NOVAE_PREFIX")
+    [ -n "$inherited_qml" ] && qml="$qml:$inherited_qml"
+  fi
   if [ "$1" = novae ]; then
     # The v1 C++ CLI uses `shell start -d`; the fork's Python CLI still takes
     # the bare `shell -d`. Getting this wrong prints a usage error and leaves
     # the session with no shell after a switch.
-    PATH="$NOVAE_PREFIX/bin:$PATH" \
-      XDG_DATA_DIRS="$NOVAE_PREFIX/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}" \
+    PATH="$NOVAE_PREFIX/bin:$path" \
+      XDG_DATA_DIRS="$NOVAE_PREFIX/share:$data" \
       QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" \
       caelestia shell start -d &
   else
-    QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" caelestia shell -d &
+    PATH="$path" XDG_DATA_DIRS="$data" \
+      QML2_IMPORT_PATH="$qml" CAELESTIA_LIB_DIR="$lib" \
+      caelestia shell -d &
   fi
   disown
 }

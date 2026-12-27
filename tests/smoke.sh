@@ -378,6 +378,17 @@ else
     bad "lifecycle: novae/caelestia launch inherit flags drifted"
 fi
 
+# A terminal/session started under novae carries novae's prefix in PATH,
+# QML2_IMPORT_PATH and XDG_DATA_DIRS. Switching to the fork must strip those or
+# the fork launch would resolve `caelestia` to novae's v1 CLI (which rejects
+# `shell -d`) and load the other variant's plugin.
+if grep -qF 'path_without_prefix "${PATH:-}" "$NOVAE_PREFIX"' "$SWITCH" &&
+    grep -qF 'path_without_prefix "${QML2_IMPORT_PATH:-}" "$NOVAE_PREFIX"' "$SWITCH"; then
+    ok "lifecycle: caelestia launch strips novae's leaked env"
+else
+    bad "lifecycle: caelestia launch inherits novae's PATH/QML env"
+fi
+
 # The v1 C++ CLI owns `shell start -d`; the fork's Python CLI still takes
 # `shell -d`. Using the old form under novae prints usage and starts nothing.
 if grep -qF 'caelestia shell start -d &' "$SWITCH" &&
